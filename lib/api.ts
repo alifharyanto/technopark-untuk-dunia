@@ -1,0 +1,54 @@
+import type { Booking, CatalogItem } from "@/lib/data";
+
+export type AdminLoginHistory = {
+  id: number;
+  username: string;
+  ipAddress: string;
+  userAgent: string;
+  success: boolean;
+  createdAt: string;
+};
+
+export type BookingReceipt = Pick<Booking, "code" | "name" | "mode" | "createdAt" | "status">;
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (!(init?.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const response = await fetch(url, {
+    ...init,
+    headers,
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { error?: string } | null;
+    if (response.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("admin-auth-expired"));
+    }
+    throw new Error(body?.error ?? `Permintaan gagal (${response.status}).`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export const fetchCatalog = () => request<CatalogItem[]>("/api/v1/katalog");
+export const addCatalogItem = (item: FormData) =>
+  request<CatalogItem>("/api/v1/katalog", { method: "POST", body: item });
+export const editCatalogItem = (id: string, item: FormData) =>
+  request<{ item: CatalogItem }>(`/api/v1/katalog/${encodeURIComponent(id)}`, { method: "PUT", body: item });
+export const deleteCatalogItem = (id: string) =>
+  request<{ success: true }>(`/api/v1/katalog/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export const fetchBookings = () => request<Booking[]>("/api/v1/bookings");
+export const fetchBooking = (code: string) =>
+  request<Booking>(`/api/v1/bookings/${encodeURIComponent(code)}`);
+export const fetchPublicBooking = (code: string) =>
+  request<BookingReceipt>(`/api/v1/public/bookings/${encodeURIComponent(code)}`);
+export const fetchAdminLoginHistory = () => request<AdminLoginHistory[]>("/api/v1/auth/history");
+export const addBooking = (booking: Omit<Booking, "createdAt" | "status">) =>
+  request<Booking>("/api/v1/bookings", { method: "POST", body: JSON.stringify(booking) });
+export const editBookingStatus = (code: string, status: Booking["status"]) =>
+  request<{ success: true }>(`/api/v1/bookings/${encodeURIComponent(code)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+
+export const fetchDashboardSummary = () =>
+  request<{ bookings: number; openBookings: number; completedBookings: number; catalogItems: number }>("/api/v1/dashboard");
