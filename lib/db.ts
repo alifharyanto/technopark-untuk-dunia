@@ -3,7 +3,7 @@ import "server-only";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
-import type { Booking, CatalogItem } from "@/lib/data";
+import type { Booking, CatalogItem, ContactMessage } from "@/lib/data";
 
 type DatabaseGlobal = typeof globalThis & { untukDuniaPoolPromise?: Promise<Pool> };
 type CatalogRow = RowDataPacket & CatalogItem;
@@ -18,6 +18,14 @@ type BookingRow = RowDataPacket & {
   media: string[] | string;
   createdAt: string | Date;
   status: Booking["status"];
+};
+type ContactMessageRow = RowDataPacket & {
+  id: number;
+  name: string;
+  contactMethod: ContactMessage["contactMethod"];
+  contactValue: string;
+  message: string;
+  createdAt: string | Date;
 };
 export type AdminLoginHistory = {
   id: number;
@@ -81,8 +89,16 @@ async function initializePool(): Promise<Pool> {
 
 async function getPool() {
   const global = globalThis as DatabaseGlobal;
-  global.untukDuniaPoolPromise ??= initializePool();
-  return global.untukDuniaPoolPromise;
+  const poolPromise = global.untukDuniaPoolPromise ?? initializePool();
+  global.untukDuniaPoolPromise = poolPromise;
+  try {
+    return await poolPromise;
+  } catch (error) {
+    if (global.untukDuniaPoolPromise === poolPromise) {
+      delete global.untukDuniaPoolPromise;
+    }
+    throw error;
+  }
 }
 
 async function runMigrations(pool: Pool) {
@@ -187,6 +203,38 @@ export async function createBooking(booking: Booking) {
     ],
   );
   return booking;
+}
+
+export async function createContactMessage(
+  input: Omit<ContactMessage, "id" | "createdAt">,
+): Promise<ContactMessage> {
+  const createdAt = new Date();
+  const [result] = await (await getPool()).execute<ResultSetHeader>(
+    `INSERT INTO contact_messages (name, contact_method, contact_value, message, created_at)
+     VALUES (?, ?, ?, ?, ?)`,
+    [
+      input.name,
+      input.contactMethod,
+      input.contactValue,
+      input.message,
+      createdAt.toISOString().slice(0, 23).replace("T", " "),
+    ],
+  );
+  return { ...input, id: Number(result.insertId), createdAt: createdAt.toISOString() };
+}
+
+export async function listContactMessages(limit = 200): Promise<ContactMessage[]> {
+  const [rows] = await (await getPool()).execute<ContactMessageRow[]>(
+    `SELECT id, name, contact_method AS contactMethod, contact_value AS contactValue,
+            message, created_at AS createdAt
+     FROM contact_messages ORDER BY created_at DESC LIMIT ?`,
+    [limit],
+  );
+  return rows.map((row) => ({
+    ...row,
+    id: Number(row.id),
+    createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
+  }));
 }
 
 export async function changeBookingStatus(code: string, status: Booking["status"]) {

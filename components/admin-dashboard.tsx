@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Cpu, LayoutDashboard, LogOut, Package, Plus, Search, ShieldCheck, ScanQrCode, Wrench, X } from "lucide-react";
-import { type Booking, type CatalogItem } from "@/lib/data";
-import { addCatalogItem, deleteCatalogItem as removeCatalogItem, editBookingStatus, editCatalogItem, fetchAdminLoginHistory, fetchBookings, fetchCatalog, type AdminLoginHistory } from "@/lib/api";
+import { ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Cpu, LayoutDashboard, LogOut, Mail, Package, Plus, Search, ShieldCheck, ScanQrCode, Wrench, X } from "lucide-react";
+import { type Booking, type CatalogItem, type ContactMessage } from "@/lib/data";
+import { addCatalogItem, deleteCatalogItem as removeCatalogItem, editBookingStatus, editCatalogItem, fetchAdminLoginHistory, fetchBookings, fetchCatalog, fetchContactMessages, type AdminLoginHistory } from "@/lib/api";
 import { BookingTable, CatalogEditor, CatalogTable, MetricCards, QuickLinks } from "@/components/admin-widgets";
 import { AdminScanner } from "@/components/admin-scanner";
 
-type View = "dashboard" | "bookings" | "catalog" | "scanner" | "history";
+type View = "dashboard" | "bookings" | "catalog" | "contacts" | "scanner" | "history";
 type Period = "Harian" | "Bulanan" | "Tahunan";
 
 function isInPeriod(dateValue: string, period: Period, now: Date) {
@@ -26,6 +26,13 @@ function getDayCount(bookings: Booking[], offset: number, now: Date) {
   return bookings.filter((booking) => new Date(booking.createdAt).toDateString() === date.toDateString()).length;
 }
 
+function getContactReplyHref(contact: ContactMessage) {
+  if (contact.contactMethod === "email") return `mailto:${contact.contactValue}`;
+  const phone = contact.contactValue.replace(/\D/g, "");
+  const internationalPhone = phone.startsWith("0") ? `62${phone.slice(1)}` : phone;
+  return `https://wa.me/${internationalPhone}`;
+}
+
 export default function AdminPage() {
   const router = useRouter();
   const [view, setView] = useState<View>("dashboard");
@@ -40,6 +47,8 @@ export default function AdminPage() {
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   const [loginHistory, setLoginHistory] = useState<AdminLoginHistory[]>([]);
   const [historyError, setHistoryError] = useState("");
+  const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
+  const [contactError, setContactError] = useState("");
 
   useEffect(() => {
     const timer = window.setTimeout(() => setCurrentTime(new Date()), 0);
@@ -84,6 +93,15 @@ export default function AdminPage() {
       setLoginHistory(await fetchAdminLoginHistory());
     } catch (error) {
       setHistoryError(error instanceof Error ? error.message : "Riwayat login gagal dimuat.");
+    }
+  }
+
+  async function loadContactMessages() {
+    setContactError("");
+    try {
+      setContactMessages(await fetchContactMessages());
+    } catch (error) {
+      setContactError(error instanceof Error ? error.message : "Pesan kontak gagal dimuat.");
     }
   }
 
@@ -155,6 +173,7 @@ export default function AdminPage() {
           <button className={view === "dashboard" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => setView("dashboard")}><LayoutDashboard size={17} />Dashboard</button>
           <button className={view === "bookings" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => setView("bookings")}><ClipboardList size={17} />Booking<span className="nav-count">{openBookings.length}</span></button>
           <button className={view === "catalog" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => setView("catalog")}><Package size={17} />Katalog</button>
+          <button className={view === "contacts" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => { setView("contacts"); void loadContactMessages(); }}><Mail size={17} />Pesan kontak<span className="nav-count">{contactMessages.length}</span></button>
           <button className={view === "scanner" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => setView("scanner")}><ScanQrCode size={17} />Scan QR</button>
           <button className={view === "history" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => { setView("history"); void loadLoginHistory(); }}><ShieldCheck size={17} />Riwayat login</button>
         </nav>
@@ -165,7 +184,7 @@ export default function AdminPage() {
       </aside>
 
       <main className="admin-main">
-        <header className="admin-topbar"><div><span className="admin-breadcrumb">Workspace</span><ChevronRight size={14} /><strong>{view === "dashboard" ? "Dashboard" : view === "bookings" ? "Booking" : view === "catalog" ? "Katalog" : view === "scanner" ? "Scan QR" : "Riwayat login"}</strong></div><div className="topbar-actions"><span className="admin-live"><i /> Sistem aktif</span><button type="button" className="logout-button" onClick={logout} aria-label="Keluar dari dashboard"><LogOut size={17} /></button></div></header>
+        <header className="admin-topbar"><div><span className="admin-breadcrumb">Workspace</span><ChevronRight size={14} /><strong>{view === "dashboard" ? "Dashboard" : view === "bookings" ? "Booking" : view === "catalog" ? "Katalog" : view === "contacts" ? "Pesan kontak" : view === "scanner" ? "Scan QR" : "Riwayat login"}</strong></div><div className="topbar-actions"><span className="admin-live"><i /> Sistem aktif</span><button type="button" className="logout-button" onClick={logout} aria-label="Keluar dari dashboard"><LogOut size={17} /></button></div></header>
         <div className="admin-content">
           {loadError && <div className="admin-notice error-notice" role="alert">{loadError}</div>}
           {notice && <div className="admin-notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Tutup notifikasi"><X size={15} /></button></div>}
@@ -216,6 +235,35 @@ export default function AdminPage() {
               <section className="admin-panel full-panel">
                 <div className="admin-panel-head"><div><span className="admin-kicker">KATALOG AKTIF</span><h2>{catalog.length} item</h2></div><span className="subtle-chip">TAMPIL DI WEBSITE</span></div>
                 <CatalogTable catalog={catalog} onEdit={openEditor} onDelete={handleDeleteCatalogItem} />
+              </section>
+            </>
+          )}
+          {view === "contacts" && (
+            <>
+              <div className="admin-page-heading">
+                <div><span className="admin-kicker">PESAN DARI WEBSITE</span><h1>Pesan kontak</h1><p>Pesan terbaru yang dikirim melalui form kontak Untuk Dunia.</p></div>
+                <button className="button button-outline" onClick={() => void loadContactMessages()}>Muat ulang</button>
+              </div>
+              {contactError && <div className="admin-notice error-notice" role="alert">{contactError}</div>}
+              <section className="admin-panel full-panel">
+                <div className="admin-panel-head"><div><span className="admin-kicker">INBOX</span><h2>{contactMessages.length} pesan terbaru</h2></div></div>
+                <div className="table-scroll">
+                  <table className="admin-table contact-messages-table">
+                    <thead><tr><th>WAKTU</th><th>NAMA</th><th>KONTAK BALASAN</th><th>PESAN</th><th>AKSI</th></tr></thead>
+                    <tbody>
+                      {contactMessages.map((contact) => (
+                        <tr key={contact.id}>
+                          <td className="date-cell">{new Date(contact.createdAt).toLocaleString("id-ID")}</td>
+                          <td>{contact.name}</td>
+                          <td><span className="contact-channel-label">{contact.contactMethod === "email" ? "Email" : "WhatsApp"}</span><br />{contact.contactValue}</td>
+                          <td className="contact-message-cell">{contact.message}</td>
+                          <td><a className="contact-reply-link" href={getContactReplyHref(contact)} target={contact.contactMethod === "whatsapp" ? "_blank" : undefined} rel={contact.contactMethod === "whatsapp" ? "noreferrer" : undefined}>Balas <ArrowUpRight size={13} /></a></td>
+                        </tr>
+                      ))}
+                      {!contactMessages.length && <tr><td className="table-empty" colSpan={5}>Belum ada pesan kontak.</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             </>
           )}

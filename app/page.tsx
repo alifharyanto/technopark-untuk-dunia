@@ -22,9 +22,8 @@ export default function Home() {
         {/* HERO SECTION */}
         <section className="hero">
           <div className="hero-text">
-            <span className="kicker">Technopark SMK Wira Buana 2</span>
             <h1 className="hero-title">
-              Teknologi baik,<br />untuk semua.
+              Technopark<br />untuk dunia.
             </h1>
             <p className="hero-desc">
               Dari perangkat pilihan sampai perbaikan profesional. Kami hadir di Bojonggede untuk membuat teknologi terasa mudah, jelas, dan dapat diandalkan.
@@ -90,40 +89,53 @@ export default function Home() {
 
         {/* WORKSHOP LOCATION */}
         <section className="location-section">
-          <div className="location-content">
-            <span className="kicker">Kunjungi Workshop</span>
-            <h2>Technopark Bojonggede</h2>
-            <p>
-              JL. Camat Kanang No.13, Pabuaran, Bojonggede, Kabupaten Bogor, Jawa Barat 16921.
-            </p>
-            <div className="location-meta">
-              <span>Senin – Sabtu, 09.00 – 18.00 WIB</span>
+          <div className="location-grid">
+            <div className="location-content">
+              <span className="kicker">Kunjungi Workshop</span>
+              <h2>Technopark Bojonggede</h2>
+              <p>
+                JL. Camat Kanang No.13, Pabuaran, Bojonggede, Kabupaten Bogor, Jawa Barat 16921.
+              </p>
+              <div className="location-meta">
+                <span>Senin – Sabtu, 09.00 – 18.00 WIB</span>
+              </div>
+              <div className="location-actions">
+                <Link href="/booking" className="btn btn-primary">
+                  <span>Jadwalkan Kunjungan</span>
+                  <ArrowUpRight size={16} />
+                </Link>
+                <a
+                  href="https://maps.app.goo.gl/fBUYWBVF5jvGjZYz8"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-secondary"
+                >
+                  <span>Buka Peta</span>
+                </a>
+              </div>
             </div>
-            <div className="location-actions">
-              <Link href="/booking" className="btn btn-primary">
-                <span>Jadwalkan Kunjungan</span>
-                <ArrowUpRight size={16} />
-              </Link>
-              <a
-                href="https://maps.google.com/?q=SMK+Wira+Buana+2+Bojonggede"
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-secondary"
-              >
-                <span>Buka Peta</span>
-              </a>
+            <div className="location-map">
+              <iframe
+                src="https://maps.app.goo.gl/fBUYWBVF5jvGjZYz8"
+                title="Peta lokasi Technopark Bojonggede"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
             </div>
           </div>
         </section>
 
         {/* SIMPLE CALLOUT */}
         <section className="simple-callout">
-          <h2>Perangkat Anda sedang bermasalah?</h2>
-          <p>Ceritakan kendala yang Anda alami. Kami bantu carikan solusi yang paling masuk akal.</p>
-          <Link href="/booking" className="btn btn-primary">
-            <span>Konsultasi & Booking Service</span>
-            <ArrowUpRight size={16} />
-          </Link>
+          <div className="simple-callout-card">
+            <h2>Perangkat Anda sedang bermasalah?</h2>
+            <p>Ceritakan kendala yang Anda alami. Kami bantu carikan solusi yang paling masuk akal.</p>
+            <Link href="/booking" className="btn btn-primary">
+              <span>Konsultasi & Booking Service</span>
+              <ArrowUpRight size={16} />
+            </Link>
+          </div>
         </section>
       </main>
       <Footer />

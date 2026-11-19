@@ -1,4 +1,4 @@
-import type { Booking, CatalogItem } from "@/lib/data";
+import type { Booking, CatalogItem, ContactMessage } from "@/lib/data";
 
 export type AdminLoginHistory = {
   id: number;
@@ -52,3 +52,7 @@ export const editBookingStatus = (code: string, status: Booking["status"]) =>
 
 export const fetchDashboardSummary = () =>
   request<{ bookings: number; openBookings: number; completedBookings: number; catalogItems: number }>("/api/v1/dashboard");
+
+export const addContactMessage = (message: Omit<ContactMessage, "id" | "createdAt">) =>
+  request<ContactMessage>("/api/v1/contact", { method: "POST", body: JSON.stringify(message) });
+export const fetchContactMessages = () => request<ContactMessage[]>("/api/v1/contact");

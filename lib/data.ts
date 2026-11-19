@@ -20,6 +20,15 @@ export type Booking = {
   status: "Menunggu" | "Dikonfirmasi" | "Selesai";
 };
 
+export type ContactMessage = {
+  id: number;
+  name: string;
+  contactMethod: "email" | "whatsapp";
+  contactValue: string;
+  message: string;
+  createdAt: string;
+};
+
 export const initialCatalog: CatalogItem[] = [
   {
     id: "laptop-pro",

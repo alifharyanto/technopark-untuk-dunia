@@ -57,8 +57,8 @@ const socials = [
 
 // Masukkan link Reels Instagram di sini untuk embed otomatis
 const reels: string[] = [
-  "https://www.instagram.com/reel/C41j_uuv32x/",
-  "https://www.instagram.com/reel/C3Yl_99pQrZ/",
+  "https://www.instagram.com/reel/DWJ0hv9E-qS/?utm_source=ig_web_copy_link&dmpr=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA==",
+  "https://www.instagram.com/reel/DWJpNCJkzAv/?utm_source=ig_web_copy_link&jplx=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA==",
 ];
 
 function getReelEmbed(url: string) {
@@ -116,56 +116,23 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 3 PRINSIP */}
-        <section className="pillars">
-          <div className="pillar">
-            <span className="pillar-num">01</span>
-            <h3>Jelas Sejak Awal</h3>
-            <p>Biaya dan estimasi waktu dibicarakan secara terbuka sebelum pengerjaan dimulai.</p>
-          </div>
-          <div className="pillar">
-            <span className="pillar-num">02</span>
-            <h3>Standar Lab Teliti</h3>
-            <p>Setiap laptop dan komputer ditangani menggunakan peralatan ukur presisi.</p>
-          </div>
-          <div className="pillar">
-            <span className="pillar-num">03</span>
-            <h3>Manusia Tetap Utama</h3>
-            <p>Kami mendengarkan kendala Anda sebelum menyarankan solusi.</p>
-          </div>
-        </section>
-
-        {/* MEDIA SOSIAL */}
-        <section className="social-section" id="sosial-media">
+        {/* TESTIMONI */}
+        <section className="testi-section">
           <div className="section-head">
             <div>
-              <span className="kicker">Kanal Resmi</span>
-              <h2>Media Sosial</h2>
+              <h2>Apa kata mereka?</h2>
             </div>
-            <p className="head-desc">
-              Tips perawatan perangkat, dokumentasi perbaikan, dan kabar dari workshop.
-            </p>
           </div>
 
-          <div className="social-list">
-            {socials.map((s) => (
-              <a
-                key={s.name}
-                href={s.href}
-                target="_blank"
-                rel="noreferrer"
-                className="social-item"
-              >
-                <div className="social-left">
-                  <span className="social-icon">{s.icon}</span>
-                  <div>
-                    <strong>{s.name}</strong>
-                    <span className="social-handle">{s.handle}</span>
-                    <p>{s.desc}</p>
-                  </div>
+          <div className="testi-list">
+            {testimonials.map((t, idx) => (
+              <div key={idx} className="testi-item">
+                <p className="testi-quote">“{t.quote}”</p>
+                <div className="testi-meta">
+                  <strong>{t.author}</strong>
+                  <span>{t.role}</span>
                 </div>
-                <ArrowUpRight size={16} className="social-arrow" />
-              </a>
+              </div>
             ))}
           </div>
         </section>
@@ -206,36 +173,39 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* TESTIMONI */}
-        <section className="testi-section">
+        {/* MEDIA SOSIAL */}
+        <section className="social-section" id="sosial-media">
           <div className="section-head">
             <div>
-              <span className="kicker">Ulasan</span>
-              <h2>Cerita Pelanggan</h2>
+              <span className="kicker">Kanal Resmi</span>
+              <h2>Media Sosial</h2>
             </div>
+            <p className="head-desc">
+              Tips perawatan perangkat, dokumentasi perbaikan, dan kabar dari workshop.
+            </p>
           </div>
 
-          <div className="testi-list">
-            {testimonials.map((t, idx) => (
-              <div key={idx} className="testi-item">
-                <p className="testi-quote">“{t.quote}”</p>
-                <div className="testi-meta">
-                  <strong>{t.author}</strong>
-                  <span>{t.role}</span>
+          <div className="social-list">
+            {socials.map((s) => (
+              <a
+                key={s.name}
+                href={s.href}
+                target="_blank"
+                rel="noreferrer"
+                className="social-item"
+              >
+                <div className="social-left">
+                  <span className="social-icon">{s.icon}</span>
+                  <div>
+                    <strong>{s.name}</strong>
+                    <span className="social-handle">{s.handle}</span>
+                    <p>{s.desc}</p>
+                  </div>
                 </div>
-              </div>
+                <ArrowUpRight size={16} className="social-arrow" />
+              </a>
             ))}
           </div>
-        </section>
-
-        {/* CTA */}
-        <section className="simple-callout">
-          <h2>Ada kendala pada perangkat Anda?</h2>
-          <p>Konsultasikan langsung dengan teknisi Technopark kami.</p>
-          <Link href="/booking" className="btn btn-primary">
-            <span>Booking Service Sekarang</span>
-            <ArrowUpRight size={16} />
-          </Link>
         </section>
       </main>
       <Footer />
