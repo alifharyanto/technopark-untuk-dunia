@@ -4,19 +4,32 @@ import type { CatalogItem } from "@/lib/data";
 import { formatRupiah } from "@/lib/data";
 
 export function ProductCard({ item, index }: { item: CatalogItem; index?: number }) {
+  const isService = item.category === "Layanan";
+
   return (
-    <article className="product-card">
-      <div className="product-image" style={{ backgroundImage: `url("${item.image}")` }} role="img" aria-label={item.name}>
-        <span className="product-index">{String((index ?? 0) + 1).padStart(2, "0")}</span>
-        <span className="product-category">{item.category}</span>
+    <article className="card">
+      <div
+        className="card-image"
+        style={{ backgroundImage: `url("${item.image}")` }}
+        role="img"
+        aria-label={item.name}
+      >
+        <span className="card-cat">{item.category}</span>
       </div>
-      <div className="product-content">
-        <h3>{item.name}</h3>
-        <p>{item.description}</p>
-        <div className="product-bottom">
-          <strong>{formatRupiah(item.price)}</strong>
-          <Link className="round-link" href={item.category === "Layanan" ? "/booking" : "/katalog"} aria-label={`Lihat ${item.name}`}>
-            <ArrowUpRight size={17} />
+
+      <div className="card-body">
+        <h3 className="card-title">{item.name}</h3>
+        <p className="card-desc">{item.description}</p>
+
+        <div className="card-foot">
+          <strong className="card-price">{formatRupiah(item.price)}</strong>
+          <Link
+            className="card-btn"
+            href={isService ? "/booking" : "/katalog"}
+            aria-label={`${isService ? "Booking" : "Detail"} ${item.name}`}
+          >
+            <span>{isService ? "Booking" : "Detail"}</span>
+            <ArrowUpRight size={14} />
           </Link>
         </div>
       </div>

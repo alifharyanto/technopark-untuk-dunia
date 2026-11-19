@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search } from "lucide-react";
 import { ProductCard } from "@/components/product-card";
 import { fetchCatalog } from "@/lib/api";
 import type { CatalogItem } from "@/lib/data";
@@ -10,28 +10,57 @@ export default function CatalogGrid() {
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [category, setCategory] = useState("Semua");
   const [query, setQuery] = useState("");
-  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetchCatalog().then(setItems).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Katalog gagal dimuat."));
+    fetchCatalog().then(setItems).catch(() => {});
   }, []);
 
-  const filtered = useMemo(() => items.filter((item) =>
-    (category === "Semua" || item.category === category)
-    && `${item.name} ${item.description}`.toLowerCase().includes(query.toLowerCase()),
-  ), [category, items, query]);
+  const filtered = useMemo(() => {
+    return items.filter((item) => {
+      const matchCat = category === "Semua" || item.category === category;
+      const matchQuery =
+        query.trim() === "" ||
+        `${item.name} ${item.description}`.toLowerCase().includes(query.toLowerCase());
+      return matchCat && matchQuery;
+    });
+  }, [category, items, query]);
 
   return (
-    <>
-      <div className="catalog-toolbar">
-        <label className="search-field"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari produk atau layanan..." /></label>
-        <div className="filter-group" aria-label="Filter katalog">
-          <SlidersHorizontal size={16} />
-          {["Semua", "Produk", "Layanan"].map((item) => <button key={item} className={category === item ? "filter-button active" : "filter-button"} onClick={() => setCategory(item)}>{item}</button>)}
+    <div className="catalog-wrap">
+      <div className="filter-bar">
+        <div className="search-box">
+          <Search size={15} />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari produk atau layanan..."
+          />
+        </div>
+
+        <div className="cat-buttons">
+          {["Semua", "Produk", "Layanan"].map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`cat-btn ${category === c ? "active" : ""}`}
+              onClick={() => setCategory(c)}
+            >
+              {c}
+            </button>
+          ))}
         </div>
       </div>
-      {error ? <div className="empty-state" role="alert">{error}</div> : filtered.length ? <div className="product-grid catalog-page-grid">{filtered.map((item, index) => <ProductCard key={item.id} item={item} index={index} />)}</div> : <div className="empty-state">{items.length ? "Tidak ada katalog yang cocok. Coba kata kunci lain." : "Belum ada produk atau layanan di katalog."}</div>}
-      <p className="catalog-count">{filtered.length} item ditampilkan</p>
-    </>
+
+      <div className="catalog-grid">
+        {filtered.map((item, index) => (
+          <ProductCard key={item.id} item={item} index={index} />
+        ))}
+      </div>
+
+      {filtered.length === 0 && (
+        <p className="empty-text">Tidak ada item yang sesuai.</p>
+      )}
+    </div>
   );
 }

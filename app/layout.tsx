@@ -14,17 +14,20 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Untuk Dunia — Teknologi baik, untuk semua.",
+    default: "Untuk Dunia — Technopark SMK Wira Buana 2",
     template: "%s | Untuk Dunia",
   },
   description:
-    "Temukan perangkat pilihan, service profesional, dan dukungan teknologi yang dekat untuk Anda.",
+    "Perangkat pilihan, service profesional bergaransi, dan dukungan teknologi terpercaya dari Technopark SMK Wira Buana 2 Bojonggede.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html
+      lang="id"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );
 }

@@ -1,66 +1,117 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronRight, Cpu, MapPin, ShieldCheck, Wrench } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
 
 export function Header() {
+  const pathname = usePathname();
+
+  const isActive = (path: string) => {
+    if (path === "/" && pathname === "/") return true;
+    if (path !== "/" && pathname.startsWith(path)) return true;
+    return false;
+  };
+
   return (
     <header className="site-header">
-      <Link className="brand" href="/" aria-label="Untuk Dunia, halaman beranda">
-        <Image src="/logo/untuk-dunia.png" alt="Untuk Dunia" className="header-logo" width={949} height={388} />
-      </Link>
-      <nav className="main-nav" aria-label="Navigasi utama">
-        <Link href="/#beranda">Beranda</Link>
-        <Link href="/tentang">Tentang</Link>
-        <Link href="/katalog">Katalog</Link>
-      </nav>
-      <Link className="button button-dark header-cta" href="/booking">Booking service <ArrowUpRight size={16} /></Link>
+      <div className="site-header-inner">
+        <Link className="brand" href="/" aria-label="Untuk Dunia">
+          <Image
+            src="/logo/untuk-dunia.png"
+            alt="Untuk Dunia"
+            className="header-logo"
+            width={120}
+            height={48}
+            priority
+          />
+        </Link>
+
+        <nav className="main-nav" aria-label="Navigasi">
+          <Link href="/" className={isActive("/") ? "active" : ""}>
+            Beranda
+          </Link>
+          <Link href="/tentang" className={isActive("/tentang") ? "active" : ""}>
+            Tentang
+          </Link>
+          <Link href="/katalog" className={isActive("/katalog") ? "active" : ""}>
+            Katalog
+          </Link>
+        </nav>
+
+        <Link className="header-cta" href="/booking">
+          <span>Booking Service</span>
+          <ArrowUpRight size={14} />
+        </Link>
+      </div>
     </header>
+  );
+}
+
+export function SectionEyebrow({
+  children,
+  kicker,
+  title,
+  description,
+}: {
+  children?: React.ReactNode;
+  kicker?: string;
+  title?: string;
+  description?: string;
+}) {
+  if (children) {
+    return <span className="section-eyebrow">{children}</span>;
+  }
+  return (
+    <div className="section-eyebrow-group">
+      {kicker && <span className="section-kicker">{kicker}</span>}
+      {title && <h2 className="section-title">{title}</h2>}
+      {description ? <p className="section-description">{description}</p> : null}
+    </div>
   );
 }
 
 export function Footer() {
   return (
     <footer className="site-footer">
-      <Link className="brand footer-brand" href="/">
-      <img src="/logo/untuk-dunia.png" alt="Untuk Dunia" className="footer-logo" width={125} height={125} />
-      </Link>
-      <span>Technopark SMK Wira Buana 2</span>
-      <span>Untuk Dunia</span>
+      <div className="site-footer-inner">
+        <div className="footer-top">
+          <div className="footer-brand">
+            <Image
+              src="/logo/untuk-dunia.png"
+              alt="Untuk Dunia"
+              className="footer-logo"
+              width={110}
+              height={44}
+            />
+            <p>
+              Technopark SMK Wira Buana 2 Bojonggede. Perangkat terkurasi dan layanan service profesional.
+            </p>
+          </div>
+
+          <div className="footer-nav">
+            <span className="footer-label">Menu</span>
+            <Link href="/">Beranda</Link>
+            <Link href="/tentang">Tentang</Link>
+            <Link href="/katalog">Katalog</Link>
+            <Link href="/booking">Booking</Link>
+          </div>
+
+          <div className="footer-contact">
+            <span className="footer-label">Workshop</span>
+            <p>
+              JL. Camat Kanang No.13, Pabuaran, Bojonggede, Bogor 16921
+            </p>
+            <p className="footer-time">Senin – Sabtu, 09.00 – 18.00 WIB</p>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <span>© 2026 Untuk Dunia</span>
+          <span>Bojonggede, Indonesia</span>
+        </div>
+      </div>
     </footer>
   );
-}
-
-export function SectionEyebrow({ children }: { children: React.ReactNode }) {
-  return <div className="eyebrow"><span className="eyebrow-dot" />{children}</div>;
-}
-
-export function FeatureStrip() {
-  return (
-    <div className="feature-strip">
-      <div><ShieldCheck size={18} /><span>Garansi pengerjaan</span></div>
-      <div><Wrench size={18} /><span>Teknisi berpengalaman</span></div>
-      <div><MapPin size={18} /><span>Layanan ke lokasi</span></div>
-      <Link href="/booking">Kenali layanan kami <ChevronRight size={16} /></Link>
-    </div>
-  );
-}
-
-export function Callout() {
-  return (
-    <section className="callout">
-      <div>
-        <h2>Perangkat bermasalah?<br />Kami siap membantu.</h2>
-        <p>Ceritakan kendala Anda. Teknisi kami akan membantu menemukan solusi yang tepat.</p>
-      </div>
-      <Link href="/booking" className="button button-blue">Jadwalkan Service <ArrowDownRight size={17} /></Link>
-    </section>
-  );
-}
-
-export function ArrowLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return <Link className="text-link" href={href}>{children}<ArrowRight size={16} /></Link>;
-}
-
-export function CheckItem({ children }: { children: React.ReactNode }) {
-  return <span className="check-item"><Check size={14} />{children}</span>;
 }
