@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Footer, Header } from "@/components/site";
+import { Container } from "@/components/public-ui";
 import CatalogGrid from "@/components/catalog-grid";
 
 export const metadata: Metadata = {
@@ -11,17 +11,15 @@ export const metadata: Metadata = {
 export default function CatalogPage() {
   return (
     <>
-      <Header />
-      <main className="main-content">
-        <div className="page-head">
-          <span className="kicker">Katalog</span>
-          <h1>Perangkat & Layanan</h1>
-          <p>
-            Informasi spesifikasi dan estimasi biaya transparan tanpa biaya tersembunyi.
-          </p>
-        </div>
-
-        <CatalogGrid />
+      <Header pathname="/katalog" />
+      <main id="main-content" className="site-main">
+        <Container>
+          <section className="public-page-heading">
+            <h1>Perangkat & layanan</h1>
+            <p>Informasi spesifikasi dan estimasi biaya transparan tanpa biaya tersembunyi.</p>
+          </section>
+          <CatalogGrid />
+        </Container>
       </main>
       <Footer />
     </>

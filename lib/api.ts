@@ -1,4 +1,4 @@
-import type { Booking, CatalogItem, ContactMessage } from "@/lib/data";
+import type { Booking, BookingCustomerDetails, CatalogItem, CatalogOrder, ContactMessage, FinanceLedger, FinanceTransaction } from "@/lib/data";
 
 export type AdminLoginHistory = {
   id: number;
@@ -32,6 +32,19 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const fetchCatalog = () => request<CatalogItem[]>("/api/v1/katalog");
+export const fetchCatalogItem = (slug: string) =>
+  request<CatalogItem>(`/api/v1/katalog/item/${encodeURIComponent(slug)}`);
+export const createCatalogOrder = (order: Omit<CatalogOrder, "code" | "createdAt" | "status">) =>
+  request<CatalogOrder>("/api/v1/catalog-orders", { method: "POST", body: JSON.stringify(order) });
+export const fetchPublicCatalogOrder = (code: string) =>
+  request<CatalogOrder>(`/api/v1/public/catalog-orders/${encodeURIComponent(code)}`);
+export const fetchCatalogOrders = () =>
+  request<CatalogOrder[]>("/api/v1/catalog-orders");
+export const editCatalogOrderStatus = (code: string, status: CatalogOrder["status"]) =>
+  request<{ success: true }>(`/api/v1/catalog-orders/${encodeURIComponent(code)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
 export const addCatalogItem = (item: FormData) =>
   request<CatalogItem>("/api/v1/katalog", { method: "POST", body: item });
 export const editCatalogItem = (id: string, item: FormData) =>
@@ -49,6 +62,8 @@ export const addBooking = (booking: Omit<Booking, "createdAt" | "status">) =>
   request<Booking>("/api/v1/bookings", { method: "POST", body: JSON.stringify(booking) });
 export const editBookingStatus = (code: string, status: Booking["status"]) =>
   request<{ success: true }>(`/api/v1/bookings/${encodeURIComponent(code)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+export const editBookingCustomer = (code: string, customer: BookingCustomerDetails) =>
+  request<Booking>(`/api/v1/bookings/${encodeURIComponent(code)}`, { method: "PUT", body: JSON.stringify(customer) });
 
 export const fetchDashboardSummary = () =>
   request<{ bookings: number; openBookings: number; completedBookings: number; catalogItems: number }>("/api/v1/dashboard");
@@ -56,3 +71,6 @@ export const fetchDashboardSummary = () =>
 export const addContactMessage = (message: Omit<ContactMessage, "id" | "createdAt">) =>
   request<ContactMessage>("/api/v1/contact", { method: "POST", body: JSON.stringify(message) });
 export const fetchContactMessages = () => request<ContactMessage[]>("/api/v1/contact");
+export const fetchFinanceLedger = () => request<FinanceLedger>("/api/v1/finance");
+export const addFinanceTransaction = (transaction: FormData) =>
+  request<FinanceTransaction>("/api/v1/finance", { method: "POST", body: transaction });

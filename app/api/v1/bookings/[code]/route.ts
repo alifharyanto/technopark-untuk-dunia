@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest, unauthorizedAdminResponse } from "@/lib/admin-auth";
-import { changeBookingStatus, findBooking } from "@/lib/db";
-import type { Booking } from "@/lib/data";
+import { bookingCustomerDetailsSchema } from "@/lib/booking-customer-schema";
+import { changeBookingStatus, findBooking, updateBookingCustomer } from "@/lib/db";
+import type { Booking, BookingCustomerDetails } from "@/lib/data";
 
 type RouteContext = { params: Promise<{ code: string }> };
 
@@ -14,6 +15,25 @@ export async function GET(request: Request, context: RouteContext) {
     return NextResponse.json(booking);
   } catch {
     return NextResponse.json({ error: "Database MySQL belum siap. Periksa server dan konfigurasi lokal." }, { status: 503 });
+  }
+}
+
+export async function PUT(request: Request, context: RouteContext) {
+  if (!isAdminRequest(request)) return unauthorizedAdminResponse();
+  const input: unknown = await request.json().catch(() => null);
+  const parsed = bookingCustomerDetailsSchema.safeParse(input);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Nama, nomor telepon, email, atau alamat pelanggan tidak valid." }, { status: 400 });
+  }
+  const customer: BookingCustomerDetails = parsed.data;
+  const { code } = await context.params;
+  try {
+    const booking = await updateBookingCustomer(code, customer);
+    if (!booking) return NextResponse.json({ error: "Booking tidak ditemukan." }, { status: 404 });
+    return NextResponse.json(booking);
+  } catch (error) {
+    console.error("Data pelanggan booking gagal diperbarui.", error);
+    return NextResponse.json({ error: "Data pelanggan gagal disimpan ke MySQL." }, { status: 503 });
   }
 }
 

@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Store } from "lucide-react";
 import { fetchBooking } from "@/lib/api";
 import type { Booking } from "@/lib/data";
+import { EmptyState, PageHeader, StatusBadge } from "@/components/admin-ui";
+import { ButtonLink } from "@/components/ui/button-link";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function AdminBookingDetail({ bookingCode }: { bookingCode: string }) {
   const router = useRouter();
@@ -31,12 +34,13 @@ export function AdminBookingDetail({ bookingCode }: { bookingCode: string }) {
       <Link href="/admin" className="back-link"><ArrowLeft size={15} /> Kembali ke dashboard</Link>
       {!booking ? (
         <section className="admin-panel admin-detail-panel">
-          <span className="admin-kicker">{error ? "BOOKING TIDAK DAPAT DIBUKA" : "MEMUAT BOOKING"}</span>
-          <h1>{error || "Memuat detail booking..."}</h1>
+          {error
+            ? <EmptyState icon={<CalendarDays size={20} />} title="Booking tidak dapat dibuka" description={error} action={<ButtonLink href="/admin" className="button button-outline">Kembali ke dashboard</ButtonLink>} />
+            : <div className="admin-detail-loading"><Skeleton /><Skeleton /><Skeleton /></div>}
         </section>
       ) : (
         <>
-          <header className="admin-page-heading"><div><span className="admin-kicker">DETAIL BOOKING · ADMIN</span><h1>{booking.name}</h1><p>Kode booking <strong>{booking.code}</strong></p></div><span className={`status-badge ${booking.status === "Selesai" ? "status-done" : booking.status === "Dikonfirmasi" ? "status-confirmed" : "status-waiting"}`}>{booking.status}</span></header>
+          <PageHeader breadcrumb="Booking" title={booking.name} description={<>Kode booking <code className="admin-mono-value">{booking.code}</code></>} actions={<StatusBadge status={booking.status} />} />
           <section className="admin-panel admin-detail-panel">
             <div className="admin-panel-head"><div><span className="admin-kicker">INFORMASI PELANGGAN</span><h2>Detail permintaan service</h2></div></div>
             <div className="staff-details-grid">

@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { Cpu, LockKeyhole } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
 
 export default function AdminLoginPage() {
   const [error, setError] = useState("");
@@ -37,20 +42,20 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="admin-login-page">
-      <section className="admin-login-card">
+    <main id="main-content" className="admin-login-page">
+      <Card className="admin-login-card">
         <Link className="brand admin-login-brand" href="/"><span className="brand-mark"><Cpu size={18} /></span><span>UNTUK<span className="brand-light">DUNIA</span></span></Link>
         <span className="admin-kicker">AREA TERBATAS</span>
         <h1>Login administrator</h1>
         <p>Masuk untuk mengelola booking, katalog, dan aktivitas layanan.</p>
         <form onSubmit={submit}>
-          <label className="admin-field"><span>Username</span><input name="username" autoComplete="username" required maxLength={100} /></label>
-          <label className="admin-field"><span>Password</span><input name="password" type="password" autoComplete="current-password" required /></label>
-          {error && <div className="login-error" role="alert">{error}</div>}
-          <button className="button button-blue" type="submit" disabled={submitting}><LockKeyhole size={15} />{submitting ? "Memverifikasi..." : "Masuk ke dashboard"}</button>
+          <Label className="admin-field"><span>Username</span><Input name="username" autoComplete="username" required maxLength={100} /></Label>
+          <Label className="admin-field"><span>Password</span><Input name="password" type="password" autoComplete="current-password" required /></Label>
+          {error && <Alert variant="destructive" className="login-error"><AlertDescription>{error}</AlertDescription></Alert>}
+          <Button className="button button-blue" type="submit" disabled={submitting}><LockKeyhole size={15} />{submitting ? "Memverifikasi..." : "Masuk ke dashboard"}</Button>
         </form>
         <Link className="admin-login-back" href="/">Kembali ke website</Link>
-      </section>
+      </Card>
     </main>
   );
 }

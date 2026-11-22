@@ -8,7 +8,7 @@ import { ADMIN_SESSION_COOKIE, verifyAdminSession } from "@/lib/admin-auth";
 type PageProps = { params: Promise<{ id: string }> };
 
 export default function AdminBookingDetailPage({ params }: PageProps) {
-  return <Suspense fallback={<main className="admin-detail-page">Memuat detail booking...</main>}><AdminBookingGate params={params} /></Suspense>;
+  return <Suspense fallback={<main id="main-content" className="admin-detail-page">Memuat detail booking...</main>}><AdminBookingGate params={params} /></Suspense>;
 }
 
 async function AdminBookingGate({ params }: PageProps) {

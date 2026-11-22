@@ -1,16 +1,38 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Cpu, LayoutDashboard, LogOut, Mail, Package, Plus, Search, ShieldCheck, ScanQrCode, Wrench, X } from "lucide-react";
-import { type Booking, type CatalogItem, type ContactMessage } from "@/lib/data";
-import { addCatalogItem, deleteCatalogItem as removeCatalogItem, editBookingStatus, editCatalogItem, fetchAdminLoginHistory, fetchBookings, fetchCatalog, fetchContactMessages, type AdminLoginHistory } from "@/lib/api";
-import { BookingTable, CatalogEditor, CatalogTable, MetricCards, QuickLinks } from "@/components/admin-widgets";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ClipboardList, ExternalLink, Mail, Package, Paperclip, Plus, Search, ShieldCheck, Wallet, Wrench, X } from "lucide-react";
+import { formatRupiah, type Booking, type CatalogItem, type CatalogOrder, type ContactMessage, type FinanceLedger } from "@/lib/data";
+import { addCatalogItem, addFinanceTransaction, deleteCatalogItem as removeCatalogItem, editBookingStatus, editCatalogItem, editCatalogOrderStatus, fetchAdminLoginHistory, fetchBookings, fetchCatalog, fetchCatalogOrders, fetchContactMessages, fetchFinanceLedger, type AdminLoginHistory } from "@/lib/api";
+import { BookingTable, CatalogEditor, CatalogTable, QuickLinks } from "@/components/admin-widgets";
 import { AdminScanner } from "@/components/admin-scanner";
+import { AdminKaryaManager } from "@/components/admin-karya";
+import { AdminReports } from "@/components/admin-reports";
+import { AppSidebar, ChartCard, type ChartPoint, DataTable, EmptyState, PageHeader, StatCard, StatusBadge, type AdminView } from "@/components/admin-ui";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 
-type View = "dashboard" | "bookings" | "catalog" | "contacts" | "scanner" | "history";
 type Period = "Harian" | "Bulanan" | "Tahunan";
+type ChartRange = "Harian" | "Mingguan";
+type BookingStatusFilter = "Semua" | Booking["status"];
+
+function formatFinancialAmount(amount: number | string | bigint) {
+  const value = typeof amount === "bigint" ? amount : BigInt(amount);
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
 
 function isInPeriod(dateValue: string, period: Period, now: Date) {
   const date = new Date(dateValue);
@@ -26,6 +48,60 @@ function getDayCount(bookings: Booking[], offset: number, now: Date) {
   return bookings.filter((booking) => new Date(booking.createdAt).toDateString() === date.toDateString()).length;
 }
 
+function getBookingChartData(bookings: Booking[], range: ChartRange, now: Date): ChartPoint[] {
+  if (range === "Harian") {
+    return Array.from({ length: 7 }, (_, index) => {
+      const offset = 6 - index;
+      const date = new Date(now);
+      date.setDate(date.getDate() - offset);
+      return {
+        label: date.toLocaleDateString("id-ID", { weekday: "short" }),
+        bookings: getDayCount(bookings, offset, now),
+        highlight: offset === 0,
+      };
+    });
+  }
+  return Array.from({ length: 4 }, (_, index) => {
+    const end = new Date(now);
+    end.setHours(23, 59, 59, 999);
+    end.setDate(end.getDate() - (3 - index) * 7);
+    const start = new Date(end);
+    start.setDate(start.getDate() - 6);
+    start.setHours(0, 0, 0, 0);
+    const count = bookings.filter((booking) => {
+      const created = new Date(booking.createdAt);
+      return !Number.isNaN(created.getTime()) && created >= start && created <= end;
+    }).length;
+    return { label: `Minggu ${index + 1}`, bookings: count, highlight: index === 3 };
+  });
+}
+
+function isWithinDateRange(value: string, startDate: string, endDate: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  const start = startDate ? new Date(`${startDate}T00:00:00`) : null;
+  const end = endDate ? new Date(`${endDate}T23:59:59.999`) : null;
+  return (!start || date >= start) && (!end || date <= end);
+}
+
+function formatRelativeTime(value: string) {
+  const seconds = Math.round((new Date(value).getTime() - Date.now()) / 1000);
+  if (!Number.isFinite(seconds)) return "Waktu tidak tersedia";
+  const formatter = new Intl.RelativeTimeFormat("id-ID", { numeric: "auto" });
+  if (Math.abs(seconds) < 60) return formatter.format(seconds, "second");
+  if (Math.abs(seconds) < 3600) return formatter.format(Math.round(seconds / 60), "minute");
+  if (Math.abs(seconds) < 86400) return formatter.format(Math.round(seconds / 3600), "hour");
+  return formatter.format(Math.round(seconds / 86400), "day");
+}
+
+function getDeviceLabel(userAgent: string) {
+  if (/android|iphone|ipad|mobile/i.test(userAgent)) return "Ponsel atau tablet";
+  if (/windows/i.test(userAgent)) return "Windows";
+  if (/macintosh|mac os/i.test(userAgent)) return "macOS";
+  if (/linux/i.test(userAgent)) return "Linux";
+  return userAgent ? "Peramban lain" : "Tidak tersedia";
+}
+
 function getContactReplyHref(contact: ContactMessage) {
   if (contact.contactMethod === "email") return `mailto:${contact.contactValue}`;
   const phone = contact.contactValue.replace(/\D/g, "");
@@ -33,13 +109,33 @@ function getContactReplyHref(contact: ContactMessage) {
   return `https://wa.me/${internationalPhone}`;
 }
 
+function TableSkeletonRows({ columns, rows = 4 }: { columns: number; rows?: number }) {
+  return (
+    <TableBody>
+      {Array.from({ length: rows }, (_, row) => (
+        <TableRow key={row}>
+          {Array.from({ length: columns }, (_, column) => (
+            <TableCell key={column}><Skeleton className="admin-table-skeleton" /></TableCell>
+          ))}
+        </TableRow>
+      ))}
+    </TableBody>
+  );
+}
+
 export default function AdminPage() {
   const router = useRouter();
-  const [view, setView] = useState<View>("dashboard");
+  const [view, setView] = useState<AdminView>("dashboard");
   const [period, setPeriod] = useState<Period>("Bulanan");
+  const [chartRange, setChartRange] = useState<ChartRange>("Harian");
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [catalogOrders, setCatalogOrders] = useState<CatalogOrder[]>([]);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [bookingStatusFilter, setBookingStatusFilter] = useState<BookingStatusFilter>("Semua");
+  const [bookingStartDate, setBookingStartDate] = useState("");
+  const [bookingEndDate, setBookingEndDate] = useState("");
   const [editing, setEditing] = useState<CatalogItem | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -47,19 +143,32 @@ export default function AdminPage() {
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   const [loginHistory, setLoginHistory] = useState<AdminLoginHistory[]>([]);
   const [historyError, setHistoryError] = useState("");
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
   const [contactError, setContactError] = useState("");
+  const [selectedContactId, setSelectedContactId] = useState<number | null>(null);
+  const [contactsLoading, setContactsLoading] = useState(false);
+  const [financeLedger, setFinanceLedger] = useState<FinanceLedger>({ transactions: [], incomeTotal: "0", expenseTotal: "0" });
+  const [financeError, setFinanceError] = useState("");
+  const [financeSaving, setFinanceSaving] = useState(false);
+  const [financeLoading, setFinanceLoading] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setCurrentTime(new Date()), 0);
-    Promise.all([fetchCatalog(), fetchBookings()])
-      .then(([nextCatalog, nextBookings]) => {
+    const clock = window.setInterval(() => setCurrentTime(new Date()), 60_000);
+    Promise.all([fetchCatalog(), fetchBookings(), fetchCatalogOrders()])
+      .then(([nextCatalog, nextBookings, nextOrders]) => {
         setCatalog(nextCatalog);
         setBookings(nextBookings);
+        setCatalogOrders(nextOrders);
         setLoadError("");
       })
-      .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : "Data lokal gagal dibaca."));
-    return () => window.clearTimeout(timer);
+      .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : "Data lokal gagal dibaca."))
+      .finally(() => setDashboardLoading(false));
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(clock);
+    };
   }, []);
 
   useEffect(() => {
@@ -73,9 +182,23 @@ export default function AdminPage() {
 
   const periodBookings = currentTime ? bookings.filter((booking) => isInPeriod(booking.createdAt, period, currentTime)) : [];
   const openBookings = bookings.filter((booking) => booking.status !== "Selesai");
-  const visibleBookings = bookings.filter((booking) => `${booking.code} ${booking.name} ${booking.phone}`.toLowerCase().includes(search.toLowerCase()));
-  const chartDays = Array.from({ length: 7 }, (_, index) => 6 - index);
-  const maxDaily = Math.max(1, ...chartDays.map((day) => currentTime ? getDayCount(bookings, day, currentTime) : 0));
+  const visibleBookings = bookings.filter((booking) => {
+    const matchesSearch = `${booking.code} ${booking.name} ${booking.phone}`.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus = bookingStatusFilter === "Semua" || booking.status === bookingStatusFilter;
+    const matchesDate = (!bookingStartDate && !bookingEndDate) || isWithinDateRange(booking.createdAt, bookingStartDate, bookingEndDate);
+    return matchesSearch && matchesStatus && matchesDate;
+  });
+  const bookingChartData = currentTime && bookings.length ? getBookingChartData(bookings, chartRange, currentTime) : [];
+  const todayFinanceTransactions = currentTime
+    ? financeLedger.transactions.filter((transaction) => new Date(transaction.createdAt).toDateString() === currentTime.toDateString())
+    : [];
+  const todayIncomeTotal = todayFinanceTransactions
+    .filter((transaction) => transaction.type === "income")
+    .reduce((total, transaction) => total + BigInt(transaction.amount), BigInt(0));
+  const todayExpenseTotal = todayFinanceTransactions
+    .filter((transaction) => transaction.type === "expense")
+    .reduce((total, transaction) => total + BigInt(transaction.amount), BigInt(0));
+  const selectedContact = contactMessages.find((message) => message.id === selectedContactId) ?? null;
   const periodLabel = !currentTime ? "Memuat periode" : period === "Harian" ? "Hari ini" : period === "Bulanan" ? currentTime.toLocaleDateString("id-ID", { month: "long", year: "numeric" }) : String(currentTime.getFullYear());
 
   async function updateStatus(code: string, status: Booking["status"]) {
@@ -87,21 +210,98 @@ export default function AdminPage() {
     }
   }
 
+  async function updateCatalogOrderStatus(code: string, status: CatalogOrder["status"]) {
+    try {
+      await editCatalogOrderStatus(code, status);
+      setCatalogOrders((current) => current.map((order) => order.code === code ? { ...order, status } : order));
+    } catch {
+      setNotice("Status pesanan gagal disimpan.");
+    }
+  }
+
+  function updateBookingCustomerInList(updatedBooking: Booking) {
+    setBookings((current) => current.map((booking) => booking.code === updatedBooking.code ? updatedBooking : booking));
+  }
+
   async function loadLoginHistory() {
     setHistoryError("");
+    setHistoryLoading(true);
     try {
       setLoginHistory(await fetchAdminLoginHistory());
     } catch (error) {
       setHistoryError(error instanceof Error ? error.message : "Riwayat login gagal dimuat.");
+    } finally {
+      setHistoryLoading(false);
     }
   }
 
   async function loadContactMessages() {
     setContactError("");
+    setContactsLoading(true);
     try {
-      setContactMessages(await fetchContactMessages());
+      const messages = await fetchContactMessages();
+      setContactMessages(messages);
+      setSelectedContactId((current) => current && messages.some((message) => message.id === current) ? current : messages[0]?.id ?? null);
     } catch (error) {
       setContactError(error instanceof Error ? error.message : "Pesan kontak gagal dimuat.");
+    } finally {
+      setContactsLoading(false);
+    }
+  }
+
+  const loadFinanceLedger = useCallback(async () => {
+    setFinanceError("");
+    setFinanceLoading(true);
+    try {
+      setFinanceLedger(await fetchFinanceLedger());
+    } catch (error) {
+      setFinanceError(error instanceof Error ? error.message : "Data keuangan gagal dimuat.");
+    } finally {
+      setFinanceLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const currentView = new URLSearchParams(window.location.search).get("view");
+      if (currentView === "finance" || currentView === "reports" || currentView === "works" || currentView === "bookings" || currentView === "orders" || currentView === "catalog") setView(currentView as AdminView);
+      if (currentView === "finance") void loadFinanceLedger();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadFinanceLedger]);
+
+  async function submitFinanceTransaction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const type = formData.get("type");
+    const amountValue = String(formData.get("amount") ?? "");
+    const amount = Number(amountValue);
+    const description = String(formData.get("description") ?? "").trim();
+    if ((type !== "income" && type !== "expense") || !/^\d{1,16}$/.test(amountValue) || !Number.isSafeInteger(amount) || amount <= 0 || !description) {
+      setNotice("Periksa kembali jenis, nominal, dan keterangan transaksi.");
+      return;
+    }
+
+    setFinanceSaving(true);
+    try {
+      const transaction = await addFinanceTransaction(formData);
+      setFinanceLedger((current) => ({
+        transactions: [transaction, ...current.transactions].slice(0, 500),
+        incomeTotal: transaction.type === "income"
+          ? (BigInt(current.incomeTotal) + BigInt(transaction.amount)).toString()
+          : current.incomeTotal,
+        expenseTotal: transaction.type === "expense"
+          ? (BigInt(current.expenseTotal) + BigInt(transaction.amount)).toString()
+          : current.expenseTotal,
+      }));
+      form.reset();
+      setFinanceError("");
+      setNotice("Transaksi berhasil dicatat.");
+    } catch (error) {
+      setFinanceError(error instanceof Error ? error.message : "Transaksi gagal disimpan.");
+    } finally {
+      setFinanceSaving(false);
     }
   }
 
@@ -131,17 +331,20 @@ export default function AdminPage() {
     const description = String(data.get("description") ?? "").trim();
     const image = data.get("image");
     const price = Number(data.get("price"));
+    const stock = Number(data.get("stock"));
     const category = String(data.get("category")) as CatalogItem["category"];
     const emptyImageSelection = typeof File !== "undefined" && image instanceof File && image.size === 0;
-    if (!name || !description || !Number.isSafeInteger(price) || price < 0 || !["Produk", "Layanan"].includes(category)
+    if (!name || !description || !Number.isSafeInteger(price) || price < 0
+      || !Number.isSafeInteger(stock) || stock < 0 || !["Produk", "Layanan"].includes(category)
       || (image !== null && !emptyImageSelection && !(image instanceof File)) || (!editing && (!(image instanceof File) || image.size === 0))) {
-      setNotice("Periksa kembali nama, deskripsi, gambar, kategori, dan harga.");
+      setNotice("Periksa kembali nama, deskripsi, gambar, kategori, harga, dan stok.");
       return;
     }
     try {
       data.set("name", name);
       data.set("description", description);
       data.set("price", String(price));
+      data.set("stock", String(stock));
       data.set("category", category);
       if (editing) {
         const result = await editCatalogItem(editing.id, data);
@@ -164,125 +367,304 @@ export default function AdminPage() {
     setNotice("");
   }
 
+  function navigateToView(nextView: AdminView) {
+    setView(nextView);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextView === "finance" || nextView === "reports" || nextView === "works") {
+        url.searchParams.set("view", nextView);
+      } else if (url.searchParams.has("view")) {
+        for (const key of ["view", "preset", "granularity", "from", "to", "type", "categoryIds"]) url.searchParams.delete(key);
+      }
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+    }
+    if (nextView === "finance") void loadFinanceLedger();
+    if (nextView === "reports") setNotice("");
+    if (nextView === "contacts") void loadContactMessages();
+    if (nextView === "history") void loadLoginHistory();
+  }
+
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Link className="brand admin-brand" href="/"><span className="brand-mark"><Cpu size={18} /></span><span>UNTUK<span className="brand-light">DUNIA</span></span></Link>
-        <div className="workspace-label">WORKSPACE<span>ADMINISTRATOR</span></div>
-        <nav className="admin-nav" aria-label="Navigasi dashboard">
-          <button className={view === "dashboard" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => setView("dashboard")}><LayoutDashboard size={17} />Dashboard</button>
-          <button className={view === "bookings" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => setView("bookings")}><ClipboardList size={17} />Booking<span className="nav-count">{openBookings.length}</span></button>
-          <button className={view === "catalog" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => setView("catalog")}><Package size={17} />Katalog</button>
-          <button className={view === "contacts" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => { setView("contacts"); void loadContactMessages(); }}><Mail size={17} />Pesan kontak<span className="nav-count">{contactMessages.length}</span></button>
-          <button className={view === "scanner" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => setView("scanner")}><ScanQrCode size={17} />Scan QR</button>
-          <button className={view === "history" ? "admin-nav-item selected" : "admin-nav-item"} onClick={() => { setView("history"); void loadLoginHistory(); }}><ShieldCheck size={17} />Riwayat login</button>
-        </nav>
-        <div className="sidebar-bottom">
-          <Link className="admin-nav-item" href="/booking"><Wrench size={17} />Buat booking</Link>
-          <div className="admin-user"><span className="user-avatar">UD</span><span><strong>Admin Untuk Dunia</strong><small>Administrator</small></span><ChevronDown size={14} /></div>
-        </div>
-      </aside>
-
-      <main className="admin-main">
-        <header className="admin-topbar"><div><span className="admin-breadcrumb">Workspace</span><ChevronRight size={14} /><strong>{view === "dashboard" ? "Dashboard" : view === "bookings" ? "Booking" : view === "catalog" ? "Katalog" : view === "contacts" ? "Pesan kontak" : view === "scanner" ? "Scan QR" : "Riwayat login"}</strong></div><div className="topbar-actions"><span className="admin-live"><i /> Sistem aktif</span><button type="button" className="logout-button" onClick={logout} aria-label="Keluar dari dashboard"><LogOut size={17} /></button></div></header>
+      <AppSidebar view={view} pendingBookings={openBookings.length} contactCount={contactMessages.length} onNavigate={navigateToView} onLogout={logout} />
+      <main id="main-content" className="admin-main">
+        <header className="admin-topbar">
+          <div><span className="admin-topbar-overline">Untuk Dunia</span><strong>Administrasi</strong></div>
+          <span className="admin-topbar-caption">Workspace internal</span>
+        </header>
         <div className="admin-content">
-          {loadError && <div className="admin-notice error-notice" role="alert">{loadError}</div>}
-          {notice && <div className="admin-notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Tutup notifikasi"><X size={15} /></button></div>}
+          {loadError && <Alert variant="destructive" className="admin-notice error-notice"><AlertDescription>{loadError}</AlertDescription></Alert>}
+          {notice && <Alert className="admin-notice" role="status"><AlertDescription>{notice}</AlertDescription><Button type="button" variant="ghost" size="icon-sm" onClick={() => setNotice("")} aria-label="Tutup notifikasi"><X size={15} /></Button></Alert>}
 
           {view === "dashboard" && (
             <>
-              <div className="admin-page-heading"><div><span className="admin-kicker">RINGKASAN OPERASIONAL</span><h1>Dashboard</h1><p>Pantau booking dan aktivitas layanan Untuk Dunia.</p></div><div className="period-control"><CalendarDays size={16} /><select value={period} onChange={(event) => setPeriod(event.target.value as Period)} aria-label="Periode ringkasan"><option>Harian</option><option>Bulanan</option><option>Tahunan</option></select><ChevronDown size={14} /></div></div>
-              <div className="dashboard-context"><span><i /> PERIODE BERJALAN</span><strong>{periodLabel}</strong></div>
-              <MetricCards bookings={bookings} openBookings={openBookings.length} catalogCount={catalog.length} period={period} periodBookings={periodBookings.length} completedBookings={currentTime ? bookings.filter((booking) => booking.status === "Selesai" && isInPeriod(booking.createdAt, period, currentTime)).length : 0} />
-
-              <div className="dashboard-grid">
-                <section className="admin-panel chart-panel">
-                  <div className="admin-panel-head"><div><span className="admin-kicker">AKTIVITAS</span><h2>Booking 7 hari terakhir</h2></div><span className="subtle-chip">HARIAN</span></div>
-                  <div className="chart-area">
-                    {chartDays.map((offset) => {
-                      const count = currentTime ? getDayCount(bookings, offset, currentTime) : 0;
-                      const date = currentTime ? new Date(currentTime) : null;
-                      date?.setDate(date.getDate() - offset);
-                      return <div className="chart-column" key={offset}><span className="chart-value">{count || ""}</span><div className="chart-track"><i style={{ height: `${count ? Math.max(10, (count / maxDaily) * 100) : 3}%` }} /></div><span className="chart-day">{date?.toLocaleDateString("id-ID", { weekday: "short" }) ?? "–"}</span></div>;
-                    })}
+              <PageHeader
+                breadcrumb="Dashboard"
+                title="Dashboard"
+                description="Pantau permintaan service dan aktivitas Untuk Dunia."
+                actions={<div className="period-control"><CalendarDays size={17} aria-hidden="true" /><Select value={period} onValueChange={(value) => { if (value === "Harian" || value === "Bulanan" || value === "Tahunan") setPeriod(value); }}><SelectTrigger className="period-select" aria-label="Periode ringkasan"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Harian">Harian</SelectItem><SelectItem value="Bulanan">Bulanan</SelectItem><SelectItem value="Tahunan">Tahunan</SelectItem></SelectContent></Select></div>}
+              />
+              {dashboardLoading ? (
+                <>
+                  <div className="admin-stat-grid">{Array.from({ length: 4 }, (_, index) => <Skeleton className="admin-stat-skeleton" key={index} />)}</div>
+                  <div className="dashboard-grid"><Skeleton className="admin-chart-skeleton" /><Skeleton className="admin-quick-skeleton" /></div>
+                  <Skeleton className="admin-table-skeleton-panel" />
+                </>
+              ) : (
+                <>
+                  <div className="admin-stat-grid">
+                    <StatCard label="Booking masuk" value={periodBookings.length} detail={periodLabel} icon={<ClipboardList size={17} />} sparkline={bookingChartData.map((point) => point.bookings ?? 0)} />
+                    <StatCard label="Perlu tindakan" value={openBookings.length} detail="Menunggu penyelesaian" icon={<Wrench size={17} />} important />
+                    <StatCard label="Produk & layanan" value={catalog.length} detail="Tampil di website" icon={<Package size={17} />} />
+                    <StatCard label="Selesai ditangani" value={currentTime ? bookings.filter((booking) => booking.status === "Selesai" && isInPeriod(booking.createdAt, period, currentTime)).length : 0} detail="Pada periode ini" icon={<CheckCircle2 size={17} />} />
                   </div>
-                  <div className="chart-footnote"><span><i /> Permintaan booking</span><strong>{bookings.length} total booking</strong></div>
-                </section>
-                <QuickLinks pendingCount={openBookings.length} onBookings={() => setView("bookings")} onAddCatalog={() => { setView("catalog"); openEditor(); }} />
-              </div>
+                  <div className="dashboard-grid">
+                    <ChartCard title="Aktivitas booking" total={`${bookings.length} booking tercatat`} data={bookingChartData} range={chartRange} onRangeChange={setChartRange} />
+                    <QuickLinks pendingCount={openBookings.length} onBookings={() => setView("bookings")} onAddCatalog={() => { setView("catalog"); openEditor(); }} />
+                  </div>
+                  <section className="admin-panel recent-panel">
+                    <div className="admin-panel-head"><div><h2>Booking terbaru</h2><p>Lima permintaan yang paling baru masuk.</p></div><Button type="button" variant="ghost" className="admin-text-button" onClick={() => setView("bookings")}>Semua booking <ArrowUpRight size={15} /></Button></div>
+                    <BookingTable bookings={bookings.slice(0, 5)} onStatusChange={updateStatus} onBookingChange={updateBookingCustomerInList} isLoading={dashboardLoading} />
+                  </section>
+                </>
+              )}
+            </>
+          )}
 
-              <section className="admin-panel recent-panel">
-                <div className="admin-panel-head"><div><span className="admin-kicker">AKTIVITAS TERBARU</span><h2>Booking terbaru</h2></div><button className="admin-text-button" onClick={() => setView("bookings")}>Semua booking <ArrowUpRight size={14} /></button></div>
-                <BookingTable bookings={bookings.slice(0, 5)} onStatusChange={updateStatus} />
+          {view === "finance" && (
+            <>
+              <PageHeader
+                breadcrumb="Keuangan"
+                title={`Pemasukan & Pengeluaran${currentTime ? ` ${currentTime.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}` : ""}`}
+                description="Catat dan pantau transaksi untuk hari ini."
+              />
+              {financeError && <Alert variant="destructive" className="admin-notice error-notice"><AlertDescription>{financeError}</AlertDescription></Alert>}
+              <div className="finance-stat-grid">
+                <StatCard label="Total pemasukan" value={formatFinancialAmount(todayIncomeTotal)} detail="Transaksi masuk hari ini" icon={<ArrowUpRight size={17} />} format="currency" />
+                <StatCard label="Total pengeluaran" value={formatFinancialAmount(todayExpenseTotal)} detail="Transaksi keluar hari ini" icon={<ArrowDownRight size={17} />} format="currency" />
+                <StatCard label="Saldo bersih" value={formatFinancialAmount(todayIncomeTotal - todayExpenseTotal)} detail="Pemasukan dikurangi pengeluaran hari ini" icon={<Wallet size={17} />} format="currency" important={todayIncomeTotal < todayExpenseTotal} />
+              </div>
+              <div className="finance-grid">
+                <section className="admin-panel finance-entry-panel">
+                  <div className="admin-panel-head"><div><h2>Catat transaksi</h2><p>Masukkan pemasukan atau pengeluaran baru.</p></div></div>
+                  <form className="finance-form" onSubmit={submitFinanceTransaction}>
+                    <div className="finance-field"><Label id="finance-type-label">Jenis transaksi</Label><Select name="type" defaultValue="income"><SelectTrigger aria-labelledby="finance-type-label"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="income">Pemasukan</SelectItem><SelectItem value="expense">Pengeluaran</SelectItem></SelectContent></Select></div>
+                    <Label className="finance-field"><span>Nominal (Rp)</span><Input name="amount" type="number" min="1" step="1" max="9007199254740991" placeholder="Contoh: 150000" required /></Label>
+                    <Label className="finance-field"><span>Keterangan</span><Textarea name="description" rows={3} maxLength={500} placeholder="Contoh: Pembelian kabel untuk workshop" required /></Label>
+                    <Label className="finance-field"><span>Bukti lampiran <small>Opsional · JPG, PNG, WebP, PDF · maks. 5 MB</small></span><Input name="attachment" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" /></Label>
+                    <Button className="button button-dark finance-submit" type="submit" disabled={financeSaving}><Plus size={15} />{financeSaving ? "Menyimpan..." : "Simpan transaksi"}</Button>
+                  </form>
+                </section>
+                <section className="admin-panel full-panel finance-history-panel">
+                  <div className="admin-panel-head"><div><h2>Transaksi hari ini</h2><p>{todayFinanceTransactions.length} transaksi tercatat hari ini.</p></div><Button className="admin-text-button" variant="ghost" type="button" onClick={() => void loadFinanceLedger()} disabled={financeLoading}>Muat ulang <Activity size={15} /></Button></div>
+                  <DataTable className="admin-table finance-table">
+                    <TableHeader><TableRow><TableHead>Waktu</TableHead><TableHead>Jenis</TableHead><TableHead>Nominal</TableHead><TableHead>Keterangan</TableHead><TableHead>Bukti</TableHead></TableRow></TableHeader>
+                    {financeLoading ? <TableSkeletonRows columns={5} /> : (
+                      <TableBody>
+                        {todayFinanceTransactions.map((transaction) => (
+                          <TableRow key={transaction.id}>
+                            <TableCell className="date-cell">{new Date(transaction.createdAt).toLocaleString("id-ID")}</TableCell>
+                            <TableCell><StatusBadge status={transaction.type === "income" ? "Pemasukan" : "Pengeluaran"} /></TableCell>
+                            <TableCell className={`finance-amount ${transaction.type}`}>{transaction.type === "income" ? "+" : "−"}{formatFinancialAmount(transaction.amount)}</TableCell>
+                            <TableCell className="finance-description">{transaction.description}</TableCell>
+                            <TableCell>{transaction.attachment ? <a className="finance-attachment" href={`/api/v1/finance/attachments/${encodeURIComponent(transaction.attachment)}`} download><Paperclip size={13} /> Unduh</a> : <span className="finance-no-attachment">—</span>}</TableCell>
+                          </TableRow>
+                        ))}
+                        {!todayFinanceTransactions.length && <TableRow><TableCell colSpan={5}><EmptyState icon={<Wallet size={20} />} title="Belum ada transaksi hari ini" description="Transaksi yang dicatat hari ini akan tampil di sini." /></TableCell></TableRow>}
+                      </TableBody>
+                    )}
+                  </DataTable>
+                </section>
+              </div>
+            </>
+          )}
+
+          {view === "reports" && <AdminReports />}
+          {view === "works" && <AdminKaryaManager />}
+
+          {view === "bookings" && (
+            <>
+              <PageHeader breadcrumb="Booking" title="Booking service" description="Tinjau permintaan pelanggan dan perbarui status penanganan." actions={<ButtonLink href="/booking" className="button button-dark" variant="default"><Plus size={16} />Buat booking</ButtonLink>} />
+              <section className="admin-panel full-panel booking-list-panel">
+                <div className="booking-toolbar">
+                  <label className="admin-search"><Search size={17} aria-hidden="true" /><Input aria-label="Cari booking" placeholder="Cari nama, telepon, atau kode..." value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+                  <label className="admin-date-filter"><span>Dari</span><Input type="date" aria-label="Tanggal mulai booking" value={bookingStartDate} onChange={(event) => setBookingStartDate(event.target.value)} /></label>
+                  <label className="admin-date-filter"><span>Sampai</span><Input type="date" aria-label="Tanggal akhir booking" value={bookingEndDate} onChange={(event) => setBookingEndDate(event.target.value)} /></label>
+                  {(search || bookingStartDate || bookingEndDate) && <Button type="button" variant="ghost" size="sm" onClick={() => { setSearch(""); setBookingStartDate(""); setBookingEndDate(""); }}>Hapus filter</Button>}
+                </div>
+                <Tabs value={bookingStatusFilter} onValueChange={(value) => {
+                  if (value === "Semua" || value === "Menunggu" || value === "Dikonfirmasi" || value === "Selesai") setBookingStatusFilter(value);
+                }}>
+                  <TabsList className="booking-status-tabs" aria-label="Filter status booking">
+                    {(["Menunggu", "Dikonfirmasi", "Selesai", "Semua"] as const).map((status) => {
+                      const count = status === "Semua" ? bookings.length : bookings.filter((booking) => booking.status === status).length;
+                      return (
+                        <TabsTrigger key={status} value={status}>
+                          {status === "Menunggu" && count > 0 && <span className="booking-tab-dot" aria-hidden="true" />}
+                          <span className="booking-tab-label">{status}</span>
+                          <span className="booking-tab-count">{count}</span>
+                        </TabsTrigger>
+                      );
+                    })}
+                  </TabsList>
+                </Tabs>
+                <div className="booking-results-heading"><strong>{visibleBookings.length} booking</strong><span>Perbarui status dari tabel atau buka detail di panel samping.</span></div>
+                <BookingTable
+                  bookings={visibleBookings}
+                  onStatusChange={updateStatus}
+                  onBookingChange={updateBookingCustomerInList}
+                  isLoading={dashboardLoading}
+                  emptyTitle="Tidak ada booking di filter ini"
+                  emptyDescription="Coba ubah kata pencarian, status, atau rentang tanggal."
+                />
               </section>
             </>
           )}
 
-          {view === "bookings" && (
+          {view === "orders" && (
             <>
-              <div className="admin-page-heading"><div><span className="admin-kicker">PERMINTAAN PELANGGAN</span><h1>Booking service</h1><p>Lihat detail masalah dan perbarui status penanganan.</p></div><Link href="/booking" className="button button-dark"><Plus size={16} /> Buat booking</Link></div>
+              <PageHeader
+                breadcrumb="Pesanan"
+                title="Pesanan katalog"
+                description="Kelola pesanan produk dengan pembayaran dan pengambilan di workshop."
+              />
               <section className="admin-panel full-panel">
-                <div className="admin-panel-head"><div><span className="admin-kicker">SEMUA PERMINTAAN</span><h2>{visibleBookings.length} booking</h2></div><label className="admin-search"><Search size={16} /><input placeholder="Cari nama, telepon, atau kode..." value={search} onChange={(event) => setSearch(event.target.value)} /></label></div>
-                <BookingTable bookings={visibleBookings} onStatusChange={updateStatus} />
+                <DataTable className="admin-table booking-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Pelanggan</TableHead>
+                      <TableHead>Pesanan</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead>Waktu masuk</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {catalogOrders.map((order) => (
+                      <TableRow key={order.code}>
+                        <TableCell>
+                          <div className="booking-customer">
+                            <strong>{order.name}</strong>
+                            <span>{order.phone}</span>
+                            <code>{order.code}</code>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <strong>{order.itemName}</strong>
+                          <span className="admin-table-secondary">{order.quantity} item · Ambil di toko</span>
+                        </TableCell>
+                        <TableCell>{formatRupiah(order.totalPrice)}</TableCell>
+                        <TableCell className="date-cell">{new Date(order.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</TableCell>
+                        <TableCell>
+                          <Select value={order.status} onValueChange={(value) => {
+                            if (value === "Menunggu" || value === "Diproses" || value === "Selesai" || value === "Dibatalkan") {
+                              void updateCatalogOrderStatus(order.code, value);
+                            }
+                          }}>
+                            <SelectTrigger aria-label={`Ubah status pesanan ${order.code}`}><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Menunggu">Menunggu</SelectItem>
+                              <SelectItem value="Diproses">Diproses</SelectItem>
+                              <SelectItem value="Selesai">Selesai</SelectItem>
+                              <SelectItem value="Dibatalkan">Dibatalkan</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {!catalogOrders.length && (
+                      <TableRow><TableCell colSpan={5}><EmptyState icon={<Package size={20} />} title="Belum ada pesanan" description="Pesanan katalog pelanggan akan tampil di sini." /></TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </DataTable>
               </section>
             </>
           )}
 
           {view === "catalog" && (
             <>
-              <div className="admin-page-heading"><div><span className="admin-kicker">CONTENT MANAGEMENT</span><h1>Kelola katalog</h1><p>Perbarui produk dan layanan yang tampil di website.</p></div><button className="button button-dark" onClick={() => openEditor()}><Plus size={16} /> Tambah item</button></div>
+              <PageHeader breadcrumb="Katalog" title="Katalog" description="Kelola produk dan layanan yang ditampilkan di website." actions={<Button className="button button-dark" onClick={() => openEditor()}><Plus size={16} />Tambah item</Button>} />
               {formOpen && <CatalogEditor key={editing?.id ?? "new-item"} item={editing} onSave={submitCatalogItem} onCancel={() => { setFormOpen(false); setEditing(null); }} />}
               <section className="admin-panel full-panel">
-                <div className="admin-panel-head"><div><span className="admin-kicker">KATALOG AKTIF</span><h2>{catalog.length} item</h2></div><span className="subtle-chip">TAMPIL DI WEBSITE</span></div>
-                <CatalogTable catalog={catalog} onEdit={openEditor} onDelete={handleDeleteCatalogItem} />
+                <div className="admin-panel-head"><div><h2>Produk dan layanan</h2><p>Semua item yang saat ini tampil di website.</p></div></div>
+                <CatalogTable catalog={catalog} onEdit={openEditor} onDelete={handleDeleteCatalogItem} isLoading={dashboardLoading} />
               </section>
             </>
           )}
           {view === "contacts" && (
             <>
-              <div className="admin-page-heading">
-                <div><span className="admin-kicker">PESAN DARI WEBSITE</span><h1>Pesan kontak</h1><p>Pesan terbaru yang dikirim melalui form kontak Untuk Dunia.</p></div>
-                <button className="button button-outline" onClick={() => void loadContactMessages()}>Muat ulang</button>
-              </div>
-              {contactError && <div className="admin-notice error-notice" role="alert">{contactError}</div>}
-              <section className="admin-panel full-panel">
-                <div className="admin-panel-head"><div><span className="admin-kicker">INBOX</span><h2>{contactMessages.length} pesan terbaru</h2></div></div>
-                <div className="table-scroll">
-                  <table className="admin-table contact-messages-table">
-                    <thead><tr><th>WAKTU</th><th>NAMA</th><th>KONTAK BALASAN</th><th>PESAN</th><th>AKSI</th></tr></thead>
-                    <tbody>
-                      {contactMessages.map((contact) => (
-                        <tr key={contact.id}>
-                          <td className="date-cell">{new Date(contact.createdAt).toLocaleString("id-ID")}</td>
-                          <td>{contact.name}</td>
-                          <td><span className="contact-channel-label">{contact.contactMethod === "email" ? "Email" : "WhatsApp"}</span><br />{contact.contactValue}</td>
-                          <td className="contact-message-cell">{contact.message}</td>
-                          <td><a className="contact-reply-link" href={getContactReplyHref(contact)} target={contact.contactMethod === "whatsapp" ? "_blank" : undefined} rel={contact.contactMethod === "whatsapp" ? "noreferrer" : undefined}>Balas <ArrowUpRight size={13} /></a></td>
-                        </tr>
+              <PageHeader breadcrumb="Pesan kontak" title="Pesan kontak" description="Baca pesan yang dikirim pelanggan melalui website." actions={<Button variant="outline" onClick={() => void loadContactMessages()} disabled={contactsLoading}><Activity size={16} />Muat ulang</Button>} />
+              {contactError && <Alert variant="destructive" className="admin-notice error-notice"><AlertDescription>{contactError}</AlertDescription></Alert>}
+              <section className="admin-panel admin-inbox">
+                <div className="admin-inbox-list">
+                  <div className="admin-inbox-list-head"><h2>Pesan terbaru</h2><span>{contactMessages.length}</span></div>
+                  {contactsLoading ? (
+                    <div className="admin-inbox-skeleton">{Array.from({ length: 5 }, (_, index) => <Skeleton className="admin-inbox-skeleton-row" key={index} />)}</div>
+                  ) : contactMessages.length ? (
+                    <div className="admin-inbox-items">
+                      {contactMessages.map((contact, index) => (
+                        <Button key={contact.id} type="button" variant="ghost" className={`admin-inbox-item${selectedContactId === contact.id ? " selected" : ""}`} aria-pressed={selectedContactId === contact.id} onClick={() => setSelectedContactId(contact.id)}>
+                          <span className="admin-inbox-item-top"><strong>{contact.name}</strong><time dateTime={contact.createdAt} title={new Date(contact.createdAt).toLocaleString("id-ID")}>{formatRelativeTime(contact.createdAt)}</time></span>
+                          <span className="admin-inbox-item-meta">{contact.contactMethod === "email" ? "Email" : "WhatsApp"} · {contact.contactValue}</span>
+                          <span className="admin-inbox-item-message">{contact.message}</span>
+                          {index === 0 && <span className="admin-inbox-new" title="Pesan paling baru">Terbaru</span>}
+                        </Button>
                       ))}
-                      {!contactMessages.length && <tr><td className="table-empty" colSpan={5}>Belum ada pesan kontak.</td></tr>}
-                    </tbody>
-                  </table>
+                    </div>
+                  ) : (
+                    <EmptyState icon={<Mail size={20} />} title="Inbox kosong" description="Pesan dari pelanggan akan muncul di sini." />
+                  )}
+                </div>
+                <div className="admin-inbox-detail">
+                  {selectedContact ? (
+                    <>
+                      <div className="admin-inbox-detail-head">
+                        <span className="contact-method-pill">{selectedContact.contactMethod === "email" ? "Email" : "WhatsApp"}</span>
+                        <time dateTime={selectedContact.createdAt} title={new Date(selectedContact.createdAt).toLocaleString("id-ID")}>{formatRelativeTime(selectedContact.createdAt)}</time>
+                      </div>
+                      <h2>{selectedContact.name}</h2>
+                      <a className="admin-inbox-contact-value" href={getContactReplyHref(selectedContact)} target={selectedContact.contactMethod === "whatsapp" ? "_blank" : undefined} rel={selectedContact.contactMethod === "whatsapp" ? "noreferrer" : undefined}>{selectedContact.contactValue}<ExternalLink size={14} /></a>
+                      <div className="admin-inbox-message">{selectedContact.message}</div>
+                      <ButtonLink className="button button-blue" href={getContactReplyHref(selectedContact)} target={selectedContact.contactMethod === "whatsapp" ? "_blank" : undefined} rel={selectedContact.contactMethod === "whatsapp" ? "noreferrer" : undefined}>
+                        <Mail size={16} />Balas pesan
+                      </ButtonLink>
+                    </>
+                  ) : (
+                    <EmptyState icon={<Mail size={20} />} title="Pilih pesan" description="Pilih pesan di daftar untuk membaca isi lengkapnya." />
+                  )}
                 </div>
               </section>
             </>
           )}
           {view === "scanner" && (
             <>
-              <div className="admin-page-heading"><div><span className="admin-kicker">VERIFIKASI BOOKING</span><h1>Scan QR booking</h1><p>Arahkan kamera ke QR pelanggan untuk membuka detail booking internal.</p></div></div>
+              <PageHeader breadcrumb="Scan QR" title="Verifikasi booking" description="Pindai kode pelanggan untuk membuka detail permintaan." />
               <AdminScanner />
             </>
           )}
           {view === "history" && (
             <>
-              <div className="admin-page-heading"><div><span className="admin-kicker">KEAMANAN AKUN</span><h1>Riwayat login admin</h1><p>Aktivitas login tercatat beserta alamat IP dan informasi browser.</p></div><button className="button button-outline" onClick={() => void loadLoginHistory()}>Muat ulang</button></div>
-              {historyError && <div className="admin-notice error-notice" role="alert">{historyError}</div>}
+              <PageHeader breadcrumb="Riwayat login" title="Riwayat login" description="Periksa aktivitas akses ke dashboard admin." actions={<Button variant="outline" onClick={() => void loadLoginHistory()} disabled={historyLoading}><Activity size={16} />Muat ulang</Button>} />
+              {historyError && <Alert variant="destructive" className="admin-notice error-notice"><AlertDescription>{historyError}</AlertDescription></Alert>}
               <section className="admin-panel full-panel">
-                <div className="admin-panel-head"><div><span className="admin-kicker">AKTIVITAS TERBARU</span><h2>{loginHistory.length} percobaan login</h2></div></div>
-                <div className="table-scroll"><table className="admin-table"><thead><tr><th>WAKTU</th><th>USERNAME</th><th>ALAMAT IP</th><th>STATUS</th><th>PERANGKAT</th></tr></thead><tbody>
-                  {loginHistory.map((entry) => <tr key={entry.id}><td className="date-cell">{new Date(entry.createdAt).toLocaleString("id-ID")}</td><td>{entry.username || "—"}</td><td><code>{entry.ipAddress}</code></td><td><span className={entry.success ? "login-success" : "login-failed"}>{entry.success ? "Berhasil" : "Gagal"}</span></td><td className="login-agent">{entry.userAgent || "Tidak tersedia"}</td></tr>)}
-                  {!loginHistory.length && <tr><td className="table-empty" colSpan={5}>Belum ada riwayat login.</td></tr>}
-                </tbody></table></div>
+                <div className="admin-panel-head"><div><h2>Aktivitas akses</h2><p>{loginHistory.length} percobaan tercatat.</p></div></div>
+                <DataTable className="admin-table login-history-table">
+                  <TableHeader><TableRow><TableHead>Waktu</TableHead><TableHead>Akun</TableHead><TableHead>Alamat IP</TableHead><TableHead>Status</TableHead><TableHead>Perangkat</TableHead></TableRow></TableHeader>
+                  {historyLoading ? <TableSkeletonRows columns={5} /> : (
+                    <TableBody>
+                      {loginHistory.map((entry) => (
+                        <TableRow key={entry.id}>
+                          <TableCell><time dateTime={entry.createdAt} title={new Date(entry.createdAt).toLocaleString("id-ID")}>{formatRelativeTime(entry.createdAt)}</time></TableCell>
+                          <TableCell>{entry.username || "—"}</TableCell>
+                          <TableCell><code className="admin-mono-value">{entry.ipAddress}</code></TableCell>
+                          <TableCell><StatusBadge status={entry.success ? "Berhasil" : "Gagal"} /></TableCell>
+                          <TableCell><span className="login-device">{getDeviceLabel(entry.userAgent)}<small>{entry.userAgent || "Informasi peramban tidak tersedia"}</small></span></TableCell>
+                        </TableRow>
+                      ))}
+                      {!loginHistory.length && <TableRow><TableCell colSpan={5}><EmptyState icon={<ShieldCheck size={20} />} title="Belum ada aktivitas login" description="Percobaan login admin akan tercatat di halaman ini." /></TableCell></TableRow>}
+                    </TableBody>
+                  )}
+                </DataTable>
               </section>
             </>
           )}

@@ -4,16 +4,18 @@ import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Camera, CameraOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-function getBookingCode(value: string) {
+function getScannableTarget(value: string) {
   const rawCode = value.trim();
-  if (/^UD-\d{6}-[A-F0-9]{12}$/i.test(rawCode)) return rawCode.toUpperCase();
+  if (/^UD-\d{6}-[A-F0-9]{12}$/i.test(rawCode)) return `/admin/page/booking/${rawCode.toUpperCase()}/detail`;
+  if (/^UDO-\d{6}-[A-F0-9]{10}$/i.test(rawCode)) return `/admin/page/order/${rawCode.toUpperCase()}/detail`;
   try {
     const url = new URL(rawCode);
     if (url.origin !== window.location.origin) return null;
-    const match = url.pathname.match(/^\/admin\/page\/booking\/([^/]+)\/detail\/?$/);
-    const code = match ? decodeURIComponent(match[1]) : "";
-    return /^UD-\d{6}-[A-F0-9]{12}$/i.test(code) ? code.toUpperCase() : null;
+    if (/^\/admin\/page\/booking\/[^/]+\/detail\/?$/.test(url.pathname)) return url.pathname;
+    if (/^\/admin\/page\/order\/[^/]+\/detail\/?$/.test(url.pathname)) return url.pathname;
+    return null;
   } catch {
     return null;
   }
@@ -48,11 +50,11 @@ export function AdminScanner() {
       const reader = new BrowserQRCodeReader();
       const controls = await reader.decodeFromConstraints({ video: { facingMode: "environment" } }, videoRef.current ?? undefined, (result, _decodeError, scannerControls) => {
         if (!result || scannedRef.current) return;
-        const code = getBookingCode(result.getText());
-        if (!code) {
+        const target = getScannableTarget(result.getText());
+        if (!target) {
           if (lastInvalidCodeRef.current !== result.getText()) {
             lastInvalidCodeRef.current = result.getText();
-            setError("QR tidak berisi kode booking Untuk Dunia yang valid.");
+            setError("QR tidak berisi kode booking atau pesanan Untuk Dunia yang valid.");
           }
           return;
         }
@@ -60,7 +62,7 @@ export function AdminScanner() {
         scannerControls.stop();
         controlsRef.current = null;
         setActive(false);
-        router.push(`/admin/page/booking/${encodeURIComponent(code)}/detail`);
+        router.push(target);
       });
       controlsRef.current = controls;
       setActive(true);
@@ -76,14 +78,21 @@ export function AdminScanner() {
 
   return (
     <section className="admin-panel scanner-panel">
-      <div className="admin-panel-head"><div><span className="admin-kicker">PEMINDAI KAMERA</span><h2>Scan QR pelanggan</h2></div></div>
+      <div className="admin-panel-head"><div><h2>Pemindai QR</h2><p>Gunakan kamera untuk mencari kode booking atau pesanan pelanggan.</p></div></div>
       <div className="scanner-content">
-        <video ref={videoRef} className="scanner-video" muted playsInline aria-label="Pratinjau kamera pemindai QR" />
-        <p>Izinkan akses kamera, lalu arahkan QR booking ke dalam bingkai. Detail booking hanya dapat dibuka setelah admin login.</p>
-        {error && <div className="login-error" role="alert">{error}</div>}
-        {active
-          ? <button className="button button-outline" onClick={stopScanner}><CameraOff size={16} /> Matikan kamera</button>
-          : <button className="button button-blue" onClick={() => void startScanner()} disabled={starting}><Camera size={16} />{starting ? "Membuka kamera..." : "Buka kamera"}</button>}
+        <div className="scanner-view-wrap">
+          <video ref={videoRef} className="scanner-video" muted playsInline aria-label="Pratinjau kamera pemindai QR" />
+          <div className="scanner-frame" aria-hidden="true"><span /><span /><span /><span /></div>
+          {active && <span className="scanner-live-chip"><i />Memindai</span>}
+        </div>
+        <div className="scanner-instructions">
+          <h2>{active ? "Arahkan QR ke bingkai" : "Siap memindai QR"}</h2>
+          <p>Izinkan akses kamera, lalu letakkan QR booking atau pesanan di dalam bingkai. Pemindaian yang valid akan membuka detail internal.</p>
+          {error && <div className="scanner-result" role="alert"><strong>{error.includes("QR") ? "Kode QR tidak valid" : "Kamera tidak tersedia"}</strong><br />{error}</div>}
+          {active
+            ? <Button variant="outline" className="button button-outline" onClick={stopScanner}><CameraOff size={16} />Matikan kamera</Button>
+            : <Button className="button button-blue" onClick={() => void startScanner()} disabled={starting}><Camera size={16} />{starting ? "Membuka kamera..." : "Buka kamera"}</Button>}
+        </div>
       </div>
     </section>
   );

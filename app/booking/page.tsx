@@ -4,9 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, FormEvent, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, CircleHelp, MapPin, Paperclip, Store, Upload, X } from "lucide-react";
-import { Footer, Header, SectionEyebrow } from "@/components/site";
+import { Footer, Header } from "@/components/site";
 import type { Booking } from "@/lib/data";
 import { addBooking } from "@/lib/api";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 
 type VisitMode = Booking["mode"];
 
@@ -97,12 +103,11 @@ export default function BookingPage() {
 
   return (
     <>
-      <Header />
-      <main className="inner-page">
+      <Header pathname="/booking" />
+      <main id="main-content" className="site-main site-container booking-page">
         <div className="breadcrumb"><Link href="/">Beranda</Link><ChevronRight size={14} /><span>Booking service</span></div>
         <div className="booking-layout">
           <aside className="booking-aside">
-            <SectionEyebrow>BOOKING SERVICE</SectionEyebrow>
             <h1>Masalah Anda,<br /><span>kami bantu.</span></h1>
             <p>Ceritakan kendala perangkat Anda. Tim kami akan menghubungi untuk konfirmasi jadwal dan estimasi penanganan.</p>
             <div className="booking-benefits">
@@ -110,7 +115,7 @@ export default function BookingPage() {
               <span><Check size={15} />Update status dengan kode booking</span>
               <span><Check size={15} />Lampirkan foto atau video kendala</span>
             </div>
-            <div className="help-note"><CircleHelp size={17} /><span>Butuh bantuan? Hubungi kami di <strong>+62 812-3456-7890</strong></span></div>
+            <div className="help-note"><CircleHelp size={17} /><span>Butuh bantuan? <Link href="/kontak"><strong>Hubungi tim Untuk Dunia</strong></Link></span></div>
             <Link href="/katalog" className="back-link"><ArrowLeft size={15} /> Kembali ke katalog</Link>
           </aside>
 
@@ -121,43 +126,51 @@ export default function BookingPage() {
             </div>
             <fieldset className="mode-selector">
               <legend>Metode service <span>*</span></legend>
-              <label className={mode === "workshop" ? "mode-option selected" : "mode-option"}>
-                <input type="radio" name="mode" value="workshop" checked={mode === "workshop"} onChange={() => setMode("workshop")} />
-                <span className="mode-icon"><Store size={18} /></span>
-                <span><strong>Antar ke workshop</strong><small>Anda datang ke tempat kami</small></span>
-                <span className="radio-indicator" />
-              </label>
-              <label className={mode === "visit" ? "mode-option selected" : "mode-option"}>
-                <input type="radio" name="mode" value="visit" checked={mode === "visit"} onChange={() => setMode("visit")} />
-                <span className="mode-icon"><MapPin size={18} /></span>
-                <span><strong>Teknisi ke lokasi</strong><small>Kami datang ke alamat Anda</small></span>
-                <span className="radio-indicator" />
-              </label>
+              <Tabs
+                className="mode-tabs"
+                value={mode}
+                onValueChange={(value) => {
+                  if (value === "workshop" || value === "visit") setMode(value);
+                }}
+              >
+                <TabsList className="mode-options">
+                  <TabsTrigger value="workshop" className={`mode-option${mode === "workshop" ? " selected" : ""}`}>
+                    <span className="mode-icon"><Store size={18} /></span>
+                    <span><strong>Antar ke workshop</strong><small>Anda datang ke tempat kami</small></span>
+                    <span className="radio-indicator" />
+                  </TabsTrigger>
+                  <TabsTrigger value="visit" className={`mode-option${mode === "visit" ? " selected" : ""}`}>
+                    <span className="mode-icon"><MapPin size={18} /></span>
+                    <span><strong>Teknisi ke lokasi</strong><small>Kami datang ke alamat Anda</small></span>
+                    <span className="radio-indicator" />
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </fieldset>
 
             <div className="form-grid">
-              <label className="form-field full"><span>Nama lengkap <b>*</b></span><input name="name" required maxLength={100} placeholder="Nama sesuai identitas" /></label>
-              <label className="form-field"><span>Nomor telepon <b>*</b></span><input name="phone" type="tel" required maxLength={25} placeholder="Contoh: 0812 3456 7890" /></label>
-              <label className="form-field"><span>Email {mode === "visit" && <b>*</b>}{mode === "workshop" && <em>Opsional</em>}</span><input name="email" type="email" required={mode === "visit"} maxLength={160} placeholder="nama@email.com" /></label>
-              <label className="form-field full"><span>Alamat {mode === "visit" ? "lokasi service" : "Anda"} <b>*</b></span><textarea name="address" required rows={2} maxLength={400} placeholder="Nama jalan, nomor, kecamatan, kota, dan patokan" /></label>
-              <label className="form-field full"><span>Jelaskan permasalahan <b>*</b></span><textarea name="problem" required rows={4} maxLength={1500} placeholder="Ceritakan jenis perangkat, gejala yang terjadi, dan sejak kapan kendala muncul..." /></label>
+              <Label className="form-field full"><span>Nama lengkap <b>*</b></span><Input name="name" required maxLength={100} placeholder="Nama sesuai identitas" /></Label>
+              <Label className="form-field"><span>Nomor telepon <b>*</b></span><Input name="phone" type="tel" required maxLength={25} placeholder="Contoh: 0812 3456 7890" /></Label>
+              <Label className="form-field"><span>Email {mode === "visit" && <b>*</b>}{mode === "workshop" && <em>Opsional</em>}</span><Input name="email" type="email" required={mode === "visit"} maxLength={160} placeholder="nama@email.com" /></Label>
+              <Label className="form-field full"><span>Alamat {mode === "visit" ? "lokasi service" : "Anda"} <b>*</b></span><Textarea name="address" required rows={2} maxLength={400} placeholder="Nama jalan, nomor, kecamatan, kota, dan patokan" /></Label>
+              <Label className="form-field full"><span>Jelaskan permasalahan <b>*</b></span><Textarea name="problem" required rows={4} maxLength={1500} placeholder="Ceritakan jenis perangkat, gejala yang terjadi, dan sejak kapan kendala muncul..." /></Label>
               <div className="form-field full">
                 <span>Lampiran <em>Opsional • maks. 3 file</em></span>
                 <label className="upload-zone">
-                  <input type="file" accept="image/*,video/*" multiple onChange={handleFiles} />
+                  <Input type="file" accept="image/*,video/*" multiple onChange={handleFiles} />
                   <span className="upload-icon"><Upload size={19} /></span>
                   <span><strong>{uploading ? "Memproses lampiran..." : "Pilih foto atau video"}</strong><small>Foto dikompres otomatis • video maks. 800 KB</small></span>
                   <Paperclip size={17} />
                 </label>
                 {fileNames.map((name, index) => (
-                  <div className="file-chip" key={`${name}-${index}`}><Paperclip size={13} /><span>{name}</span><button type="button" aria-label={`Hapus ${name}`} onClick={() => { setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index)); setFileNames((current) => current.filter((_, itemIndex) => itemIndex !== index)); }}><X size={14} /></button></div>
+                  <div className="file-chip" key={`${name}-${index}`}><Paperclip size={13} /><span>{name}</span><Button variant="ghost" size="icon-sm" type="button" aria-label={`Hapus ${name}`} onClick={() => { setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index)); setFileNames((current) => current.filter((_, itemIndex) => itemIndex !== index)); }}><X size={14} /></Button></div>
                 ))}
               </div>
             </div>
-            {error && <div className="form-error" role="alert">{error}</div>}
+            {error && <Alert variant="destructive" className="form-error"><AlertDescription>{error}</AlertDescription></Alert>}
             <div className="form-submit">
               <span>Dengan melanjutkan, data Anda dikirim untuk<br />keperluan layanan Untuk Dunia.</span>
-              <button type="submit" className="button button-blue" disabled={uploading}>Booking sekarang <ArrowRight size={16} /></button>
+              <Button type="submit" className="button button-blue" disabled={uploading}>Booking sekarang <ArrowRight size={16} /></Button>
             </div>
           </form>
         </div>

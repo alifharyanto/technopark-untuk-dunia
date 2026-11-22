@@ -1,36 +1,29 @@
-import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import type { CatalogItem } from "@/lib/data";
 import { formatRupiah } from "@/lib/data";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button-link";
 
-export function ProductCard({ item, index }: { item: CatalogItem; index?: number }) {
+export function ProductCard({ item }: { item: CatalogItem }) {
   const isService = item.category === "Layanan";
 
   return (
-    <article className="card">
-      <div
-        className="card-image"
-        style={{ backgroundImage: `url("${item.image}")` }}
-        role="img"
-        aria-label={item.name}
-      >
-        <span className="card-cat">{item.category}</span>
+    <article className="product-card">
+      <div className="product-card-image">
+        <Image src={item.image} alt={item.name} fill sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 33vw" />
+        <Badge variant="secondary" className="product-card-category">{item.category}</Badge>
       </div>
-
-      <div className="card-body">
-        <h3 className="card-title">{item.name}</h3>
-        <p className="card-desc">{item.description}</p>
-
-        <div className="card-foot">
-          <strong className="card-price">{formatRupiah(item.price)}</strong>
-          <Link
-            className="card-btn"
-            href={isService ? "/booking" : "/katalog"}
-            aria-label={`${isService ? "Booking" : "Detail"} ${item.name}`}
-          >
-            <span>{isService ? "Booking" : "Detail"}</span>
-            <ArrowUpRight size={14} />
-          </Link>
+      <div className="product-card-content">
+        <h3>{item.name}</h3>
+        <div className="product-card-footer">
+          <div>
+            <strong>{formatRupiah(item.price)}</strong>
+            {!isService && <small>{item.stock > 0 ? `Stok ${item.stock}` : "Stok habis"}</small>}
+          </div>
+          <ButtonLink href={isService ? "/booking" : `/katalog/${encodeURIComponent(item.slug)}`} variant="outline" size="sm" aria-label={`${isService ? "Booking" : "Lihat"} ${item.name}`}>
+            {isService ? "Booking" : "Lihat detail"} <ArrowUpRight size={15} />
+          </ButtonLink>
         </div>
       </div>
     </article>
