@@ -69,11 +69,12 @@ export type AdminLoginHistory = {
 };
 
 const MYSQL_CONFIG = {
-  host: process.env.MYSQL_HOST || "127.0.0.1",
-  port: Number(process.env.MYSQL_PORT || 3306),
-  user: process.env.MYSQL_USER || "root",
-  password: process.env.MYSQL_PASSWORD || "",
-  database: process.env.MYSQL_DATABASE || "untuk_dunia",
+  host: process.env.TIDB_HOST || process.env.MYSQL_HOST || "127.0.0.1",
+  port: Number(process.env.TIDB_PORT || process.env.MYSQL_PORT || (process.env.TIDB_HOST ? 4000 : 3306)),
+  user: process.env.TIDB_USER || process.env.MYSQL_USER || "root",
+  password: process.env.TIDB_PASSWORD || process.env.MYSQL_PASSWORD || "",
+  database: process.env.TIDB_DATABASE || process.env.MYSQL_DATABASE || "untuk_dunia",
+  tls: process.env.MYSQL_TLS === "true" || Boolean(process.env.TIDB_HOST),
 };
 
 function getConfig() {
@@ -84,26 +85,13 @@ function getConfig() {
 
 async function initializePool(): Promise<Pool> {
   const config = getConfig();
-  const adminPool = mysql.createPool({
+  const pool = mysql.createPool({
     host: config.host,
     port: config.port,
     user: config.user,
     password: config.password,
-    waitForConnections: true,
-    connectionLimit: 2,
-  });
-  try {
-    await adminPool.query(
-      `CREATE DATABASE IF NOT EXISTS \`${config.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
-    );
-  } catch (error) {
-    await adminPool.end();
-    throw new Error(`Tidak dapat menyiapkan database MySQL "${config.database}". Pastikan MySQL aktif dan akun dapat membuat database. ${getErrorMessage(error)}`);
-  }
-  await adminPool.end();
-
-  const pool = mysql.createPool({
-    ...config,
+    database: config.database,
+    ...(config.tls ? { ssl: { rejectUnauthorized: true } } : {}),
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
