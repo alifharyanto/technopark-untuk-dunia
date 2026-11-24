@@ -1,0 +1,3 @@
+ALTER TABLE bookings
+  ADD COLUMN whatsapp VARCHAR(25) NOT NULL DEFAULT '' AFTER major,
+  ADD COLUMN print_description VARCHAR(1500) NOT NULL DEFAULT '' AFTER whatsapp;

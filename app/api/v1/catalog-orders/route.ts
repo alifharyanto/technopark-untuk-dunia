@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { createCatalogOrder, findCatalogItem, listCatalogOrders } from "@/lib/db";
-import { isAdminRequest, unauthorizedAdminResponse } from "@/lib/admin-auth";
+import { getClientIp, isAdminRequest, unauthorizedAdminResponse } from "@/lib/admin-auth";
 import type { CatalogOrder } from "@/lib/data";
 
 export async function GET(request: Request) {
   if (!isAdminRequest(request)) return unauthorizedAdminResponse();
   try {
     return NextResponse.json(await listCatalogOrders());
-  } catch {
+  } catch (error) {
+    console.error("Pesanan katalog gagal dimuat.", error);
     return NextResponse.json({ error: "Pesanan katalog gagal dimuat." }, { status: 503 });
   }
 }
@@ -46,6 +47,8 @@ export async function POST(request: Request) {
       paymentMethod: "Bayar di tempat",
       status: "Menunggu",
       createdAt: new Date().toISOString(),
+      ipAddress: getClientIp(request),
+      userAgent: request.headers.get("user-agent")?.slice(0, 512) ?? "",
     };
     await createCatalogOrder(order);
     return NextResponse.json(order, { status: 201 });

@@ -52,7 +52,7 @@ async function CatalogDetailContent({ params }: PageProps) {
               {item.category === "Produk" && item.stock > 0 ? (
                 <ButtonLink href={`/checkout/${encodeURIComponent(item.slug)}`} className="catalog-detail-order">Pesan sekarang</ButtonLink>
               ) : item.category === "Layanan" ? (
-                <ButtonLink href="/booking" className="catalog-detail-order">Booking service</ButtonLink>
+                <ButtonLink href={item.slug === "printing" || item.name.toLocaleLowerCase("id-ID") === "printing" ? "/print/detail/booking" : "/booking"} className="catalog-detail-order">Booking service</ButtonLink>
               ) : (
                 <button type="button" className="catalog-detail-order" disabled>Pesan sekarang</button>
               )}

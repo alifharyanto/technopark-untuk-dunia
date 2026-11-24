@@ -7,6 +7,9 @@ import { ButtonLink } from "@/components/ui/button-link";
 
 export function ProductCard({ item }: { item: CatalogItem }) {
   const isService = item.category === "Layanan";
+  const printingUrl = item.slug === "printing" || item.name.toLocaleLowerCase("id-ID") === "printing"
+    ? "/print/detail/booking"
+    : "/booking";
 
   return (
     <article className="product-card">
@@ -21,7 +24,7 @@ export function ProductCard({ item }: { item: CatalogItem }) {
             <strong>{formatRupiah(item.price)}</strong>
             {!isService && <small>{item.stock > 0 ? `Stok ${item.stock}` : "Stok habis"}</small>}
           </div>
-          <ButtonLink href={isService ? "/booking" : `/katalog/${encodeURIComponent(item.slug)}`} variant="outline" size="sm" aria-label={`${isService ? "Booking" : "Lihat"} ${item.name}`}>
+          <ButtonLink href={isService ? printingUrl : `/katalog/${encodeURIComponent(item.slug)}`} variant="outline" size="sm" aria-label={`${isService ? "Booking" : "Lihat"} ${item.name}`}>
             {isService ? "Booking" : "Lihat detail"} <ArrowUpRight size={15} />
           </ButtonLink>
         </div>

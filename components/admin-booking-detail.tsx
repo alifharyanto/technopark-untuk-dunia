@@ -44,6 +44,31 @@ export function AdminBookingDetail({ bookingCode }: { bookingCode: string }) {
           <section className="admin-panel admin-detail-panel">
             <div className="admin-panel-head"><div><span className="admin-kicker">INFORMASI PELANGGAN</span><h2>Detail permintaan service</h2></div></div>
             <div className="staff-details-grid">
+              {booking.serviceType === "printing" ? (
+                <>
+                  <div><span>KELAS</span><strong>{booking.className || "-"}</strong></div>
+                  <div><span>JURUSAN</span><strong>{booking.major || "-"}</strong></div>
+                  <div><span>NOMOR WHATSAPP</span><strong>{booking.whatsapp || "-"}</strong></div>
+                  <div><span>DESKRIPSI TAMBAHAN</span><strong>{booking.printDescription || "Tidak ada"}</strong></div>
+                  <div><span>JUMLAH PRINT</span><strong>{booking.printSheets ?? 0} lembar</strong></div>
+                  <div><span>TOTAL HARGA</span><strong>{new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(booking.printTotalPrice ?? 0)}</strong></div>
+                  <div className="staff-attachments">
+                    <span>FILE PRINTING</span>
+                    <div className="printing-admin-files">
+                      {booking.media.map((source, index) => {
+                        const isImage = /\.(jpg|jpeg|png)$/i.test(source);
+                        return (
+                          <div className="printing-admin-file" key={source}>
+                            {isImage ? <a href={source} target="_blank" rel="noreferrer"><img src={source} alt={`Preview file printing ${index + 1}`} /></a> : <a href={source} target="_blank" rel="noreferrer" className="printing-file-placeholder">File {index + 1}</a>}
+                            <a href={source} download>Unduh file {index + 1}</a>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
               <div><span>NOMOR TELEPON</span><strong>{booking.phone}</strong></div>
               <div><span>EMAIL</span><strong>{booking.email || "Tidak dicantumkan"}</strong></div>
               <div><span>METODE SERVICE</span><strong>{booking.mode === "visit" ? <><MapPin size={14} /> Teknisi ke lokasi</> : <><Store size={14} /> Antar ke workshop</>}</strong></div>
@@ -51,6 +76,8 @@ export function AdminBookingDetail({ bookingCode }: { bookingCode: string }) {
               <div className="staff-problem"><span>ALAMAT SERVICE</span><p>{booking.address}</p></div>
               <div className="staff-problem"><span>PERMASALAHAN</span><p>{booking.problem}</p></div>
               {booking.media.length > 0 && <div className="staff-attachments"><span>LAMPIRAN</span><div>{booking.media.map((source, index) => source.startsWith("data:video/") ? <video key={index} controls preload="metadata" src={source} /> : <a key={index} href={source} target="_blank" rel="noreferrer" className="attachment-preview" style={{ backgroundImage: `url("${source}")` }} aria-label={`Buka lampiran kendala ${index + 1}`} />)}</div></div>}
+                </>
+              )}
             </div>
           </section>
         </>

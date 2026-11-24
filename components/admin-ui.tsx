@@ -36,7 +36,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table } from "@/components/ui/table";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
-export type AdminView = "dashboard" | "finance" | "reports" | "bookings" | "orders" | "catalog" | "works" | "contacts" | "scanner" | "history";
+export type AdminView = "dashboard" | "finance" | "reports" | "bookings" | "orders" | "booking-reports" | "order-reports" | "catalog" | "works" | "contacts" | "scanner" | "history";
 export type ChartPoint = {
   label: string;
   bookings?: number;
@@ -48,10 +48,17 @@ const navigationGroups: { label: string; items: { view: AdminView; label: string
     label: "Utama",
     items: [
       { view: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { view: "bookings", label: "Booking", icon: ClipboardList },
-      { view: "orders", label: "Pesanan", icon: ShoppingBag },
       { view: "catalog", label: "Katalog", icon: Package },
       { view: "works", label: "Karya", icon: BriefcaseBusiness },
+    ],
+  },
+  {
+    label: "Service",
+    items: [
+      { view: "bookings", label: "Booking", icon: ClipboardList },
+      { view: "orders", label: "Pesanan", icon: ShoppingBag },
+      { view: "booking-reports", label: "Laporan booking", icon: FileSpreadsheet },
+      { view: "order-reports", label: "Laporan pesanan", icon: FileSpreadsheet },
     ],
   },
   {
@@ -69,6 +76,7 @@ const navigationGroups: { label: string; items: { view: AdminView; label: string
 type AppSidebarProps = {
   view: AdminView;
   pendingBookings: number;
+  pendingOrders: number;
   contactCount: number;
   onNavigate: (view: AdminView) => void;
   onLogout: () => void;
@@ -77,6 +85,7 @@ type AppSidebarProps = {
 function SidebarNavigation({
   view,
   pendingBookings,
+  pendingOrders,
   contactCount,
   onNavigate,
   onSelect,
@@ -84,8 +93,9 @@ function SidebarNavigation({
   return (
     <>
       <Link className="brand admin-brand" href="/" aria-label="Untuk Dunia">
-        <span className="brand-mark"><Cpu size={18} /></span>
-        <span>UNTUK<span className="brand-light">DUNIA</span></span>
+        {/* <span className="brand-mark"><Cpu size={18} /></span> */}
+        {/* <span>UNTUK<span className="brand-light">DUNIA</span></span> */}
+        <img src="/logo/untuk-dunia.png" alt="Untuk Dunia" width={120} height={120} />
       </Link>
       <div className="workspace-label">WORKSPACE<span>ADMINISTRATOR</span></div>
       <nav className="admin-nav" aria-label="Navigasi dashboard">
@@ -93,7 +103,13 @@ function SidebarNavigation({
           <div className="admin-nav-group" key={group.label}>
             <h2>{group.label}</h2>
             {group.items.map(({ view: itemView, label, icon: Icon }) => {
-              const count = itemView === "bookings" ? pendingBookings : itemView === "contacts" ? contactCount : undefined;
+              const count = itemView === "bookings"
+                ? pendingBookings
+                : itemView === "orders"
+                  ? pendingOrders
+                  : itemView === "contacts"
+                    ? contactCount
+                    : undefined;
               return (
                 <Button
                   type="button"

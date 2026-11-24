@@ -23,7 +23,11 @@ export type CatalogOrder = {
   paymentMethod: "Bayar di tempat";
   status: "Menunggu" | "Diproses" | "Selesai" | "Dibatalkan";
   createdAt: string;
+  ipAddress: string;
+  userAgent: string;
 };
+
+export type CatalogOrderCustomerDetails = Pick<CatalogOrder, "name" | "phone" | "address" | "note">;
 
 export type KaryaItem = {
   id: string;
@@ -51,6 +55,14 @@ export type Booking = {
   media: string[];
   createdAt: string;
   status: "Menunggu" | "Dikonfirmasi" | "Selesai";
+  serviceType?: "general" | "printing";
+  className?: string;
+  major?: string;
+  printSheets?: number;
+  printUnitPrice?: number;
+  printTotalPrice?: number;
+  whatsapp?: string;
+  printDescription?: string;
 };
 
 export type BookingCustomerDetails = Pick<Booking, "name" | "phone" | "email" | "address">;

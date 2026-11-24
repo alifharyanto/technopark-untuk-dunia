@@ -1,4 +1,4 @@
-import type { Booking, BookingCustomerDetails, CatalogItem, CatalogOrder, ContactMessage, FinanceLedger, FinanceTransaction } from "@/lib/data";
+import type { Booking, BookingCustomerDetails, CatalogItem, CatalogOrder, CatalogOrderCustomerDetails, ContactMessage, FinanceLedger, FinanceTransaction } from "@/lib/data";
 
 export type AdminLoginHistory = {
   id: number;
@@ -34,7 +34,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export const fetchCatalog = () => request<CatalogItem[]>("/api/v1/katalog");
 export const fetchCatalogItem = (slug: string) =>
   request<CatalogItem>(`/api/v1/katalog/item/${encodeURIComponent(slug)}`);
-export const createCatalogOrder = (order: Omit<CatalogOrder, "code" | "createdAt" | "status">) =>
+export const createCatalogOrder = (order: Omit<CatalogOrder, "code" | "createdAt" | "status" | "ipAddress" | "userAgent">) =>
   request<CatalogOrder>("/api/v1/catalog-orders", { method: "POST", body: JSON.stringify(order) });
 export const fetchPublicCatalogOrder = (code: string) =>
   request<CatalogOrder>(`/api/v1/public/catalog-orders/${encodeURIComponent(code)}`);
@@ -44,6 +44,11 @@ export const editCatalogOrderStatus = (code: string, status: CatalogOrder["statu
   request<{ success: true }>(`/api/v1/catalog-orders/${encodeURIComponent(code)}`, {
     method: "PATCH",
     body: JSON.stringify({ status }),
+  });
+export const editCatalogOrder = (code: string, details: CatalogOrderCustomerDetails) =>
+  request<CatalogOrder>(`/api/v1/catalog-orders/${encodeURIComponent(code)}`, {
+    method: "PUT",
+    body: JSON.stringify(details),
   });
 export const addCatalogItem = (item: FormData) =>
   request<CatalogItem>("/api/v1/katalog", { method: "POST", body: item });
@@ -60,6 +65,15 @@ export const fetchPublicBooking = (code: string) =>
 export const fetchAdminLoginHistory = () => request<AdminLoginHistory[]>("/api/v1/auth/history");
 export const addBooking = (booking: Omit<Booking, "createdAt" | "status">) =>
   request<Booking>("/api/v1/bookings", { method: "POST", body: JSON.stringify(booking) });
+export const uploadPrintingFiles = async (files: File[]) => {
+  const form = new FormData();
+  files.forEach((file) => form.append("files", file));
+  return request<{ files: { name: string; url: string }[] }>("/api/v1/printing-files", { method: "POST", body: form });
+};
+export const addPrintingBooking = (input: { name: string; className: string; major: string; whatsapp: string; printDescription: string; printSheets: number; files: string[] }) =>
+  request<Booking>("/api/v1/printing", { method: "POST", body: JSON.stringify(input) });
+export const fetchPublicPrintingBooking = (code: string) =>
+  request<Booking>(`/api/v1/public/printing/${encodeURIComponent(code)}`);
 export const editBookingStatus = (code: string, status: Booking["status"]) =>
   request<{ success: true }>(`/api/v1/bookings/${encodeURIComponent(code)}`, { method: "PATCH", body: JSON.stringify({ status }) });
 export const editBookingCustomer = (code: string, customer: BookingCustomerDetails) =>

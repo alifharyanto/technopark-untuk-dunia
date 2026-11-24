@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronRight, ClipboardList, ExternalLink, Grid2X2, ImagePlus, List, LoaderCircle, MapPin, Package, Pencil, Settings2, Trash2, X } from "lucide-react";
-import { formatRupiah, type Booking, type BookingCustomerDetails, type CatalogItem } from "@/lib/data";
-import { editBookingCustomer } from "@/lib/api";
+import { formatRupiah, type Booking, type BookingCustomerDetails, type CatalogItem, type CatalogOrder, type CatalogOrderCustomerDetails } from "@/lib/data";
+import { editBookingCustomer, editCatalogOrder } from "@/lib/api";
 import { DataTable, EmptyState, StatusBadge } from "@/components/admin-ui";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -198,14 +198,47 @@ export function BookingTable({
               <div className="admin-detail-sheet-content">
                 <div className="admin-detail-status"><span>Status booking</span><StatusBadge status={selectedBooking.status} /></div>
                 <dl className="admin-detail-facts">
+                  {selectedBooking.serviceType === "printing" ? (
+                    <>
+                      <div><dt>Jenis layanan</dt><dd>Printing</dd></div>
+                      <div><dt>Kelas</dt><dd>{selectedBooking.className || "-"}</dd></div>
+                      <div><dt>Jurusan</dt><dd>{selectedBooking.major || "-"}</dd></div>
+                      <div><dt>Nomor WhatsApp</dt><dd>{selectedBooking.whatsapp || "-"}</dd></div>
+                      <div><dt>Deskripsi tambahan</dt><dd>{selectedBooking.printDescription || "Tidak ada"}</dd></div>
+                      <div><dt>Jumlah lembar</dt><dd>{selectedBooking.printSheets ?? 0} lembar</dd></div>
+                      <div><dt>Harga per lembar</dt><dd>{formatRupiah(selectedBooking.printUnitPrice ?? 2000)}</dd></div>
+                      <div><dt>Total printing</dt><dd>{formatRupiah(selectedBooking.printTotalPrice ?? 0)}</dd></div>
+                      <div><dt>Waktu permintaan</dt><dd>{new Date(selectedBooking.createdAt).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })}</dd></div>
+                      <div><dt>File printing</dt><dd>-</dd></div>
+                    </>
+                  ) : (
+                    <>
                   <div><dt>Nomor telepon</dt><dd>{selectedBooking.phone}</dd></div>
                   <div><dt>Email</dt><dd>{selectedBooking.email || "Tidak dicantumkan"}</dd></div>
                   <div><dt>Metode service</dt><dd>{selectedBooking.mode === "visit" ? "Teknisi ke lokasi" : "Antar ke workshop"}</dd></div>
                   <div><dt>Waktu permintaan</dt><dd>{new Date(selectedBooking.createdAt).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })}</dd></div>
                   <div><dt>Alamat service</dt><dd>{selectedBooking.address}</dd></div>
                   <div><dt>Permasalahan</dt><dd>{selectedBooking.problem}</dd></div>
+                    </>
+                  )}
                 </dl>
-                {selectedBooking.media.length > 0 && (
+                {selectedBooking.serviceType === "printing" && selectedBooking.media.length > 0 && (
+                  <div className="admin-detail-media">
+                    <h3>Lampiran printing</h3>
+                    <div className="printing-admin-files">
+                      {selectedBooking.media.map((source, index) => {
+                        const isImage = /\.(jpg|jpeg|png)$/i.test(source);
+                        return (
+                          <div className="printing-admin-file" key={source}>
+                            {isImage ? <a href={source} target="_blank" rel="noreferrer"><img src={source} alt={`Preview file printing ${index + 1}`} /></a> : <a href={source} target="_blank" rel="noreferrer" className="printing-file-placeholder">File {index + 1}</a>}
+                            <a href={source} download>Unduh file {index + 1}</a>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {selectedBooking.serviceType !== "printing" && selectedBooking.media.length > 0 && (
                   <div className="admin-detail-media">
                     <h3>Lampiran</h3>
                     {selectedBooking.media.map((source, index) => source.startsWith("data:video/")
@@ -213,6 +246,170 @@ export function BookingTable({
                       : <a key={index} href={source} target="_blank" rel="noreferrer">Buka lampiran {index + 1}<ExternalLink size={14} /></a>)}
                   </div>
                 )}
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+export function OrderTable({
+  orders,
+  onStatusChange,
+  onOrderChange,
+  isLoading = false,
+}: {
+  orders: CatalogOrder[];
+  onStatusChange: (code: string, status: CatalogOrder["status"]) => void;
+  onOrderChange: (order: CatalogOrder) => void;
+  isLoading?: boolean;
+}) {
+  const [selectedOrder, setSelectedOrder] = useState<CatalogOrder | null>(null);
+  const [editingOrder, setEditingOrder] = useState<CatalogOrder | null>(null);
+  const [draft, setDraft] = useState<CatalogOrderCustomerDetails | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  function startEditing(order: CatalogOrder) {
+    setEditingOrder(order);
+    setDraft({ name: order.name, phone: order.phone, address: order.address, note: order.note });
+    setError("");
+  }
+
+  async function saveOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingOrder || !draft) return;
+    setSaving(true);
+    setError("");
+    try {
+      const updated = await editCatalogOrder(editingOrder.code, {
+        name: draft.name.trim(),
+        phone: draft.phone.trim(),
+        address: draft.address.trim(),
+        note: draft.note.trim(),
+      });
+      if (selectedOrder?.code === updated.code) setSelectedOrder(updated);
+      setEditingOrder(null);
+      setDraft(null);
+      onOrderChange(updated);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Data pesanan gagal disimpan.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <DataTable className="admin-table booking-table">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Pelanggan</TableHead>
+            <TableHead>Pesanan</TableHead>
+            <TableHead>Total</TableHead>
+            <TableHead>Waktu masuk</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead><span className="sr-only">Aksi</span></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isLoading && Array.from({ length: 4 }, (_, index) => (
+            <TableRow key={`loading-order-${index}`}>{Array.from({ length: 6 }, (_, cell) => <TableCell key={cell}><Skeleton className="admin-table-skeleton" /></TableCell>)}</TableRow>
+          ))}
+          {!isLoading && orders.map((order) => (
+            <TableRow key={order.code}>
+              <TableCell>
+                <div className="booking-customer"><strong>{order.name}</strong><span>{order.phone}</span><code>{order.code}</code></div>
+              </TableCell>
+              <TableCell><strong>{order.itemName}</strong><span className="admin-table-secondary">{order.quantity} item · Ambil di toko</span></TableCell>
+              <TableCell>{formatRupiah(order.totalPrice)}</TableCell>
+              <TableCell className="date-cell">{new Date(order.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</TableCell>
+              <TableCell>
+                <Select value={order.status} onValueChange={(value) => {
+                  if (value === "Menunggu" || value === "Diproses" || value === "Selesai" || value === "Dibatalkan") onStatusChange(order.code, value);
+                }}>
+                  <SelectTrigger aria-label={`Ubah status pesanan ${order.code}`}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Menunggu">Menunggu</SelectItem>
+                    <SelectItem value="Diproses">Diproses</SelectItem>
+                    <SelectItem value="Selesai">Selesai</SelectItem>
+                    <SelectItem value="Dibatalkan">Dibatalkan</SelectItem>
+                  </SelectContent>
+                </Select>
+              </TableCell>
+              <TableCell>
+                <div className="booking-row-actions">
+                  <Button type="button" variant="outline" size="sm" className="booking-edit-button" onClick={() => startEditing(order)} aria-label={`Edit pesanan ${order.code}`}><Pencil size={14} />Edit</Button>
+                  <Button type="button" variant="ghost" size="sm" className="booking-detail-button" onClick={() => setSelectedOrder(order)} aria-label={`Lihat detail pesanan ${order.code}`}>Detail <ArrowUpRight size={15} /></Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+          {!isLoading && !orders.length && (
+            <TableRow><TableCell colSpan={6}><EmptyState icon={<Package size={20} />} title="Tidak ada pesanan di filter ini" description="Coba ubah kata pencarian, status, atau rentang tanggal." /></TableCell></TableRow>
+          )}
+        </TableBody>
+      </DataTable>
+
+      <Dialog open={editingOrder !== null} onOpenChange={(open) => {
+        if (!open && saving) return;
+        if (!open) { setEditingOrder(null); setDraft(null); setError(""); }
+      }}>
+        <DialogContent className="booking-edit-dialog">
+          {editingOrder && draft && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Edit pesanan</DialogTitle>
+                <DialogDescription>Kode pesanan <code>{editingOrder.code}</code> tetap dan tidak dapat diubah.</DialogDescription>
+              </DialogHeader>
+              <form className="booking-customer-edit-form" onSubmit={(event) => void saveOrder(event)}>
+                <div className="booking-customer-edit-fields">
+                  <Label htmlFor="order-customer-name">Nama pelanggan</Label>
+                  <Input id="order-customer-name" value={draft.name} maxLength={100} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required />
+                  <Label htmlFor="order-customer-phone">Nomor telepon</Label>
+                  <Input id="order-customer-phone" type="tel" value={draft.phone} maxLength={25} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} required />
+                  <Label htmlFor="order-customer-address">Alamat pengambilan</Label>
+                  <Textarea id="order-customer-address" value={draft.address} maxLength={400} rows={3} onChange={(event) => setDraft({ ...draft, address: event.target.value })} required />
+                  <Label htmlFor="order-customer-note">Catatan pesanan</Label>
+                  <Textarea id="order-customer-note" value={draft.note} maxLength={1500} rows={3} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />
+                </div>
+                {error && <p className="booking-customer-edit-error" role="alert">{error}</p>}
+                <DialogFooter className="booking-customer-edit-actions">
+                  <Button type="button" variant="outline" disabled={saving} onClick={() => { setEditingOrder(null); setDraft(null); setError(""); }}>Batal</Button>
+                  <Button type="submit" className="button button-dark" disabled={saving}>{saving ? <><LoaderCircle size={15} className="booking-save-spinner" />Menyimpan...</> : "Simpan perubahan"}</Button>
+                </DialogFooter>
+              </form>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Sheet open={selectedOrder !== null} onOpenChange={(open) => { if (!open) setSelectedOrder(null); }}>
+        <SheetContent side="right" className="admin-detail-sheet">
+          {selectedOrder && (
+            <>
+              <SheetHeader className="admin-detail-sheet-header">
+                <span className="admin-eyebrow">DETAIL PESANAN</span>
+                <SheetTitle>{selectedOrder.name}</SheetTitle>
+                <SheetDescription><code>{selectedOrder.code}</code></SheetDescription>
+              </SheetHeader>
+              <div className="admin-detail-sheet-content">
+                <div className="admin-detail-status"><span>Status pesanan</span><StatusBadge status={selectedOrder.status} /></div>
+                <dl className="admin-detail-facts">
+                  <div><dt>Produk</dt><dd>{selectedOrder.itemName}</dd></div>
+                  <div><dt>Jumlah</dt><dd>{selectedOrder.quantity} item</dd></div>
+                  <div><dt>Harga satuan</dt><dd>{formatRupiah(selectedOrder.unitPrice)}</dd></div>
+                  <div><dt>Total</dt><dd>{formatRupiah(selectedOrder.totalPrice)}</dd></div>
+                  <div><dt>Nomor telepon</dt><dd>{selectedOrder.phone}</dd></div>
+                  <div><dt>Alamat pengambilan</dt><dd>{selectedOrder.address}</dd></div>
+                  <div><dt>Pembayaran</dt><dd>{selectedOrder.paymentMethod}</dd></div>
+                  <div><dt>Waktu pemesanan</dt><dd>{new Date(selectedOrder.createdAt).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })}</dd></div>
+                  <div><dt>Alamat IP</dt><dd><code>{selectedOrder.ipAddress}</code></dd></div>
+                  <div><dt>Peramban</dt><dd>{selectedOrder.userAgent || "Tidak tersedia"}</dd></div>
+                  <div><dt>Catatan</dt><dd>{selectedOrder.note || "Tidak ada catatan"}</dd></div>
+                </dl>
               </div>
             </>
           )}

@@ -3,7 +3,7 @@ import "server-only";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
-import type { Booking, BookingCustomerDetails, CatalogItem, CatalogOrder, ContactMessage, FinanceLedger, FinanceTransaction, KaryaItem } from "@/lib/data";
+import type { Booking, BookingCustomerDetails, CatalogItem, CatalogOrder, CatalogOrderCustomerDetails, ContactMessage, FinanceLedger, FinanceTransaction, KaryaItem } from "@/lib/data";
 import { generateUniqueKaryaSlug } from "@/lib/karya-slug";
 import { createCatalogSlug } from "@/lib/catalog-slug";
 
@@ -34,6 +34,14 @@ type BookingRow = RowDataPacket & {
   media: string[] | string;
   createdAt: string | Date;
   status: Booking["status"];
+  serviceType?: Booking["serviceType"];
+  className?: string;
+  major?: string;
+  printSheets?: number | string;
+  printUnitPrice?: number | string;
+  printTotalPrice?: number | string;
+  whatsapp?: string;
+  printDescription?: string;
 };
 type ContactMessageRow = RowDataPacket & {
   id: number;
@@ -162,6 +170,29 @@ async function runMigrations(pool: Pool) {
         await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
         continue;
       }
+    }
+    if (file === "008_catalog_order_request_metadata.sql") {
+      const [orderTables] = await pool.execute<RowDataPacket[]>(`
+        SELECT TABLE_NAME AS tableName
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'catalog_orders'
+      `);
+      if (!orderTables.length) {
+        await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
+        continue;
+      }
+      const [orderColumns] = await pool.execute<RowDataPacket[]>(`
+        SELECT COLUMN_NAME AS columnName
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'catalog_orders'
+          AND COLUMN_NAME IN ('ip_address', 'user_agent')
+      `);
+      const hasIp = orderColumns.some((row) => row.columnName === "ip_address");
+      const hasAgent = orderColumns.some((row) => row.columnName === "user_agent");
+      if (!hasIp) await pool.execute("ALTER TABLE catalog_orders ADD COLUMN ip_address VARCHAR(45) NOT NULL DEFAULT 'unknown' AFTER note");
+      if (!hasAgent) await pool.execute("ALTER TABLE catalog_orders ADD COLUMN user_agent VARCHAR(512) NOT NULL DEFAULT '' AFTER ip_address");
+      await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
+      continue;
     }
 
     const sql = await readFile(path.join(directory, file), "utf8");
@@ -432,11 +463,27 @@ export async function reorderKarya(ids: string[]) {
 function mapBooking(row: BookingRow): Booking {
   const createdAt = row.createdAt instanceof Date ? row.createdAt : new Date(`${row.createdAt.replace(" ", "T")}Z`);
   const media = typeof row.media === "string" ? JSON.parse(row.media) as string[] : row.media;
-  return { ...row, createdAt: createdAt.toISOString(), media };
+  return {
+    ...row,
+    createdAt: createdAt.toISOString(),
+    media,
+    serviceType: row.serviceType ?? "general",
+    className: row.className ?? "",
+    major: row.major ?? "",
+    printSheets: row.printSheets === undefined ? 0 : Number(row.printSheets),
+    printUnitPrice: row.printUnitPrice === undefined ? 2000 : Number(row.printUnitPrice),
+    printTotalPrice: row.printTotalPrice === undefined ? 0 : Number(row.printTotalPrice),
+    whatsapp: row.whatsapp ?? "",
+    printDescription: row.printDescription ?? "",
+  };
 }
 
 const bookingFields = `code, name, phone, email, address, problem, mode, media,
-  created_at AS createdAt, status`;
+  created_at AS createdAt, status,
+  service_type AS serviceType, class_name AS className, major,
+  print_sheets AS printSheets, print_unit_price AS printUnitPrice,
+  print_total_price AS printTotalPrice,
+  whatsapp, print_description AS printDescription`;
 
 export async function listBookings() {
   const [rows] = await (await getPool()).query<BookingRow[]>(`SELECT ${bookingFields} FROM bookings ORDER BY created_at DESC`);
@@ -461,12 +508,24 @@ export async function updateBookingCustomer(code: string, customer: BookingCusto
 
 export async function createBooking(booking: Booking) {
   await (await getPool()).execute(
-    `INSERT INTO bookings (code, name, phone, email, address, problem, mode, media, created_at, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO bookings (
+       code, name, phone, email, address, problem, mode, media, created_at, status,
+       service_type, class_name, major, whatsapp, print_description,
+       print_sheets, print_unit_price, print_total_price
+     )
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       booking.code, booking.name, booking.phone, booking.email, booking.address,
       booking.problem, booking.mode, JSON.stringify(booking.media),
       booking.createdAt.slice(0, 23).replace("T", " "), booking.status,
+      booking.serviceType ?? "general",
+      booking.className ?? "",
+      booking.major ?? "",
+      booking.printSheets ?? 0,
+      booking.printUnitPrice ?? 2000,
+      booking.printTotalPrice ?? 0,
+      booking.whatsapp ?? booking.phone ?? "",
+      booking.printDescription ?? "",
     ],
   );
   return booking;
@@ -486,6 +545,8 @@ type CatalogOrderRow = RowDataPacket & {
   paymentMethod: "Bayar di tempat";
   status: CatalogOrder["status"];
   createdAt: string | Date;
+  ipAddress: string;
+  userAgent: string;
 };
 
 function mapCatalogOrder(row: CatalogOrderRow): CatalogOrder {
@@ -496,6 +557,8 @@ function mapCatalogOrder(row: CatalogOrderRow): CatalogOrder {
     unitPrice: Number(row.unitPrice),
     totalPrice: Number(row.totalPrice),
     createdAt: typeof row.createdAt === "string" ? row.createdAt : row.createdAt.toISOString(),
+    ipAddress: row.ipAddress || "unknown",
+    userAgent: row.userAgent || "",
   };
 }
 
@@ -515,16 +578,37 @@ export async function createCatalogOrder(order: CatalogOrder) {
       "UPDATE catalog SET stock = stock - ? WHERE id = ? AND stock >= ?",
       [order.quantity, order.catalogId, order.quantity],
     );
-    await connection.execute(
-      `INSERT INTO catalog_orders
-       (code, catalog_id, item_name, quantity, unit_price, total_price, name, phone, address, note, payment_method, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        order.code, order.catalogId, order.itemName, order.quantity, order.unitPrice, order.totalPrice,
-        order.name, order.phone, order.address, order.note, order.paymentMethod, order.status,
-        order.createdAt.slice(0, 23).replace("T", " "),
-      ],
-    );
+    const [metadataColumns] = await connection.execute<RowDataPacket[]>(`
+      SELECT COLUMN_NAME AS columnName
+      FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'catalog_orders'
+        AND COLUMN_NAME IN ('ip_address', 'user_agent')
+    `);
+    const hasIp = metadataColumns.some((row) => row.columnName === "ip_address");
+    const hasAgent = metadataColumns.some((row) => row.columnName === "user_agent");
+    if (hasIp && hasAgent) {
+      await connection.execute(
+        `INSERT INTO catalog_orders
+         (code, catalog_id, item_name, quantity, unit_price, total_price, name, phone, address, note, ip_address, user_agent, payment_method, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          order.code, order.catalogId, order.itemName, order.quantity, order.unitPrice, order.totalPrice,
+          order.name, order.phone, order.address, order.note, order.ipAddress, order.userAgent, order.paymentMethod, order.status,
+          order.createdAt.slice(0, 23).replace("T", " "),
+        ],
+      );
+    } else {
+      await connection.execute(
+        `INSERT INTO catalog_orders
+         (code, catalog_id, item_name, quantity, unit_price, total_price, name, phone, address, note, payment_method, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          order.code, order.catalogId, order.itemName, order.quantity, order.unitPrice, order.totalPrice,
+          order.name, order.phone, order.address, order.note, order.paymentMethod, order.status,
+          order.createdAt.slice(0, 23).replace("T", " "),
+        ],
+      );
+    }
     await connection.commit();
     return order;
   } catch (error) {
@@ -536,9 +620,20 @@ export async function createCatalogOrder(order: CatalogOrder) {
 }
 
 export async function findCatalogOrder(code: string) {
-  const [rows] = await (await getPool()).execute<CatalogOrderRow[]>(`
+  const pool = await getPool();
+  const [metadataColumns] = await pool.execute<RowDataPacket[]>(`
+    SELECT COLUMN_NAME AS columnName
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'catalog_orders'
+      AND COLUMN_NAME IN ('ip_address', 'user_agent')
+  `);
+  const hasIp = metadataColumns.some((row) => row.columnName === "ip_address");
+  const hasAgent = metadataColumns.some((row) => row.columnName === "user_agent");
+  const [rows] = await pool.execute<CatalogOrderRow[]>(`
     SELECT code, catalog_id AS catalogId, item_name AS itemName, quantity,
       unit_price AS unitPrice, total_price AS totalPrice, name, phone, address, note,
+      ${hasIp ? "ip_address AS ipAddress" : "'unknown' AS ipAddress"},
+      ${hasAgent ? "user_agent AS userAgent" : "'' AS userAgent"},
       payment_method AS paymentMethod, status, created_at AS createdAt
     FROM catalog_orders WHERE code = ? LIMIT 1
   `, [code]);
@@ -546,9 +641,20 @@ export async function findCatalogOrder(code: string) {
 }
 
 export async function listCatalogOrders() {
-  const [rows] = await (await getPool()).execute<CatalogOrderRow[]>(`
+  const pool = await getPool();
+  const [metadataColumns] = await pool.execute<RowDataPacket[]>(`
+    SELECT COLUMN_NAME AS columnName
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'catalog_orders'
+      AND COLUMN_NAME IN ('ip_address', 'user_agent')
+  `);
+  const hasIp = metadataColumns.some((row) => row.columnName === "ip_address");
+  const hasAgent = metadataColumns.some((row) => row.columnName === "user_agent");
+  const [rows] = await pool.execute<CatalogOrderRow[]>(`
     SELECT code, catalog_id AS catalogId, item_name AS itemName, quantity,
       unit_price AS unitPrice, total_price AS totalPrice, name, phone, address, note,
+      ${hasIp ? "ip_address AS ipAddress" : "'unknown' AS ipAddress"},
+      ${hasAgent ? "user_agent AS userAgent" : "'' AS userAgent"},
       payment_method AS paymentMethod, status, created_at AS createdAt
     FROM catalog_orders ORDER BY created_at DESC
   `);
@@ -561,6 +667,15 @@ export async function updateCatalogOrderStatus(code: string, status: CatalogOrde
     [status, code],
   );
   return result.affectedRows > 0;
+}
+
+export async function updateCatalogOrder(code: string, details: CatalogOrderCustomerDetails) {
+  const [result] = await (await getPool()).execute<ResultSetHeader>(
+    "UPDATE catalog_orders SET name = ?, phone = ?, address = ?, note = ? WHERE code = ?",
+    [details.name, details.phone, details.address, details.note, code],
+  );
+  if (result.affectedRows === 0) return null;
+  return findCatalogOrder(code);
 }
 
 export async function createContactMessage(

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Container } from "@/components/public-ui";
@@ -7,14 +6,9 @@ import { ButtonLink } from "@/components/ui/button-link";
 export function PublicHero() {
   return (
     <section className="public-hero">
-      <Image
-        className="public-hero-image"
-        src="/image/technopark.png"
-        alt="Workshop dan lingkungan Technopark Bojonggede"
-        fill
-        priority
-        sizes="100vw"
-      />
+      <video className="public-hero-video" autoPlay loop muted playsInline preload="auto" aria-hidden="true">
+        <source src="/video/intro.mp4" type="video/mp4" />
+      </video>
       <div className="public-hero-overlay" aria-hidden="true" />
       <Container>
         <div className="public-hero-copy">

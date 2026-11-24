@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ClipboardList, ExternalLink, Mail, Package, Paperclip, Plus, Search, ShieldCheck, Wallet, Wrench, X } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ClipboardList, ExternalLink, Mail, Package, Paperclip, Plus, Search, ShieldCheck, ShoppingBag, Wallet, Wrench, X } from "lucide-react";
 import { formatRupiah, type Booking, type CatalogItem, type CatalogOrder, type ContactMessage, type FinanceLedger } from "@/lib/data";
 import { addCatalogItem, addFinanceTransaction, deleteCatalogItem as removeCatalogItem, editBookingStatus, editCatalogItem, editCatalogOrderStatus, fetchAdminLoginHistory, fetchBookings, fetchCatalog, fetchCatalogOrders, fetchContactMessages, fetchFinanceLedger, type AdminLoginHistory } from "@/lib/api";
-import { BookingTable, CatalogEditor, CatalogTable, QuickLinks } from "@/components/admin-widgets";
+import { BookingTable, CatalogEditor, CatalogTable, OrderTable, QuickLinks } from "@/components/admin-widgets";
 import { AdminScanner } from "@/components/admin-scanner";
 import { AdminKaryaManager } from "@/components/admin-karya";
 import { AdminReports } from "@/components/admin-reports";
+import { AdminServiceReports } from "@/components/admin-service-reports";
 import { AppSidebar, ChartCard, type ChartPoint, DataTable, EmptyState, PageHeader, StatCard, StatusBadge, type AdminView } from "@/components/admin-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 type Period = "Harian" | "Bulanan" | "Tahunan";
 type ChartRange = "Harian" | "Mingguan";
 type BookingStatusFilter = "Semua" | Booking["status"];
+type OrderStatusFilter = "Semua" | CatalogOrder["status"];
 
 function formatFinancialAmount(amount: number | string | bigint) {
   const value = typeof amount === "bigint" ? amount : BigInt(amount);
@@ -94,6 +96,18 @@ function formatRelativeTime(value: string) {
   return formatter.format(Math.round(seconds / 86400), "day");
 }
 
+function getAdminGreeting(date: Date) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).format(date));
+  if (hour < 11) return "Selamat pagi";
+  if (hour < 15) return "Selamat siang";
+  if (hour < 18) return "Selamat sore";
+  return "Selamat malam";
+}
+
 function getDeviceLabel(userAgent: string) {
   if (/android|iphone|ipad|mobile/i.test(userAgent)) return "Ponsel atau tablet";
   if (/windows/i.test(userAgent)) return "Windows";
@@ -136,6 +150,10 @@ export default function AdminPage() {
   const [bookingStatusFilter, setBookingStatusFilter] = useState<BookingStatusFilter>("Semua");
   const [bookingStartDate, setBookingStartDate] = useState("");
   const [bookingEndDate, setBookingEndDate] = useState("");
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState<OrderStatusFilter>("Semua");
+  const [orderStartDate, setOrderStartDate] = useState("");
+  const [orderEndDate, setOrderEndDate] = useState("");
   const [editing, setEditing] = useState<CatalogItem | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -155,7 +173,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => setCurrentTime(new Date()), 0);
-    const clock = window.setInterval(() => setCurrentTime(new Date()), 60_000);
+    const clock = window.setInterval(() => setCurrentTime(new Date()), 1_000);
     Promise.all([fetchCatalog(), fetchBookings(), fetchCatalogOrders()])
       .then(([nextCatalog, nextBookings, nextOrders]) => {
         setCatalog(nextCatalog);
@@ -182,10 +200,17 @@ export default function AdminPage() {
 
   const periodBookings = currentTime ? bookings.filter((booking) => isInPeriod(booking.createdAt, period, currentTime)) : [];
   const openBookings = bookings.filter((booking) => booking.status !== "Selesai");
+  const openOrders = catalogOrders.filter((order) => order.status !== "Selesai" && order.status !== "Dibatalkan");
   const visibleBookings = bookings.filter((booking) => {
     const matchesSearch = `${booking.code} ${booking.name} ${booking.phone}`.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = bookingStatusFilter === "Semua" || booking.status === bookingStatusFilter;
     const matchesDate = (!bookingStartDate && !bookingEndDate) || isWithinDateRange(booking.createdAt, bookingStartDate, bookingEndDate);
+    return matchesSearch && matchesStatus && matchesDate;
+  });
+  const visibleOrders = catalogOrders.filter((order) => {
+    const matchesSearch = `${order.code} ${order.name} ${order.phone} ${order.itemName}`.toLowerCase().includes(orderSearch.toLowerCase());
+    const matchesStatus = orderStatusFilter === "Semua" || order.status === orderStatusFilter;
+    const matchesDate = (!orderStartDate && !orderEndDate) || isWithinDateRange(order.createdAt, orderStartDate, orderEndDate);
     return matchesSearch && matchesStatus && matchesDate;
   });
   const bookingChartData = currentTime && bookings.length ? getBookingChartData(bookings, chartRange, currentTime) : [];
@@ -264,7 +289,7 @@ export default function AdminPage() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const currentView = new URLSearchParams(window.location.search).get("view");
-      if (currentView === "finance" || currentView === "reports" || currentView === "works" || currentView === "bookings" || currentView === "orders" || currentView === "catalog") setView(currentView as AdminView);
+      if (["finance", "reports", "works", "bookings", "orders", "booking-reports", "order-reports", "catalog"].includes(currentView ?? "")) setView(currentView as AdminView);
       if (currentView === "finance") void loadFinanceLedger();
     }, 0);
     return () => window.clearTimeout(timer);
@@ -371,9 +396,9 @@ export default function AdminPage() {
     setView(nextView);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      if (nextView === "finance" || nextView === "reports" || nextView === "works") {
+      if (["finance", "reports", "works", "booking-reports", "order-reports"].includes(nextView)) {
         url.searchParams.set("view", nextView);
-      } else if (url.searchParams.has("view")) {
+      } else if (!["booking-reports", "order-reports"].includes(nextView) && url.searchParams.has("view")) {
         for (const key of ["view", "preset", "granularity", "from", "to", "type", "categoryIds"]) url.searchParams.delete(key);
       }
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
@@ -386,11 +411,23 @@ export default function AdminPage() {
 
   return (
     <div className="admin-shell">
-      <AppSidebar view={view} pendingBookings={openBookings.length} contactCount={contactMessages.length} onNavigate={navigateToView} onLogout={logout} />
+      <AppSidebar view={view} pendingBookings={openBookings.length} pendingOrders={openOrders.length} contactCount={contactMessages.length} onNavigate={navigateToView} onLogout={logout} />
       <main id="main-content" className="admin-main">
         <header className="admin-topbar">
           <div><span className="admin-topbar-overline">Untuk Dunia</span><strong>Administrasi</strong></div>
-          <span className="admin-topbar-caption">Workspace internal</span>
+          <div className="admin-topbar-greeting" aria-live="polite">
+            <strong>{getAdminGreeting(currentTime ?? new Date())}, Admin</strong>
+            <span>
+              {currentTime
+                ? currentTime.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" })
+                : "Memuat tanggal"}
+            </span>
+            <time dateTime={currentTime?.toISOString()}>
+              {currentTime
+                ? currentTime.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
+                : "--:--:--"}
+            </time>
+          </div>
         </header>
         <div className="admin-content">
           {loadError && <Alert variant="destructive" className="admin-notice error-notice"><AlertDescription>{loadError}</AlertDescription></Alert>}
@@ -417,6 +454,7 @@ export default function AdminPage() {
                     <StatCard label="Perlu tindakan" value={openBookings.length} detail="Menunggu penyelesaian" icon={<Wrench size={17} />} important />
                     <StatCard label="Produk & layanan" value={catalog.length} detail="Tampil di website" icon={<Package size={17} />} />
                     <StatCard label="Selesai ditangani" value={currentTime ? bookings.filter((booking) => booking.status === "Selesai" && isInPeriod(booking.createdAt, period, currentTime)).length : 0} detail="Pada periode ini" icon={<CheckCircle2 size={17} />} />
+                    <StatCard label="Pesanan aktif" value={openOrders.length} detail={`${catalogOrders.length} pesanan tercatat`} icon={<ShoppingBag size={17} />} important />
                   </div>
                   <div className="dashboard-grid">
                     <ChartCard title="Aktivitas booking" total={`${bookings.length} booking tercatat`} data={bookingChartData} range={chartRange} onRangeChange={setChartRange} />
@@ -425,6 +463,10 @@ export default function AdminPage() {
                   <section className="admin-panel recent-panel">
                     <div className="admin-panel-head"><div><h2>Booking terbaru</h2><p>Lima permintaan yang paling baru masuk.</p></div><Button type="button" variant="ghost" className="admin-text-button" onClick={() => setView("bookings")}>Semua booking <ArrowUpRight size={15} /></Button></div>
                     <BookingTable bookings={bookings.slice(0, 5)} onStatusChange={updateStatus} onBookingChange={updateBookingCustomerInList} isLoading={dashboardLoading} />
+                  </section>
+                  <section className="admin-panel recent-panel">
+                    <div className="admin-panel-head"><div><h2>Pesanan terbaru</h2><p>Lima pesanan katalog yang paling baru masuk.</p></div><Button type="button" variant="ghost" className="admin-text-button" onClick={() => setView("orders")}>Semua pesanan <ArrowUpRight size={15} /></Button></div>
+                    <OrderTable orders={catalogOrders.slice(0, 5)} onStatusChange={updateCatalogOrderStatus} onOrderChange={(updatedOrder) => setCatalogOrders((current) => current.map((order) => order.code === updatedOrder.code ? updatedOrder : order))} isLoading={dashboardLoading} />
                   </section>
                 </>
               )}
@@ -480,6 +522,8 @@ export default function AdminPage() {
           )}
 
           {view === "reports" && <AdminReports />}
+          {view === "booking-reports" && <AdminServiceReports kind="booking" />}
+          {view === "order-reports" && <AdminServiceReports kind="order" />}
           {view === "works" && <AdminKaryaManager />}
 
           {view === "bookings" && (
@@ -528,55 +572,35 @@ export default function AdminPage() {
                 title="Pesanan katalog"
                 description="Kelola pesanan produk dengan pembayaran dan pengambilan di workshop."
               />
-              <section className="admin-panel full-panel">
-                <DataTable className="admin-table booking-table">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Pelanggan</TableHead>
-                      <TableHead>Pesanan</TableHead>
-                      <TableHead>Total</TableHead>
-                      <TableHead>Waktu masuk</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {catalogOrders.map((order) => (
-                      <TableRow key={order.code}>
-                        <TableCell>
-                          <div className="booking-customer">
-                            <strong>{order.name}</strong>
-                            <span>{order.phone}</span>
-                            <code>{order.code}</code>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <strong>{order.itemName}</strong>
-                          <span className="admin-table-secondary">{order.quantity} item · Ambil di toko</span>
-                        </TableCell>
-                        <TableCell>{formatRupiah(order.totalPrice)}</TableCell>
-                        <TableCell className="date-cell">{new Date(order.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</TableCell>
-                        <TableCell>
-                          <Select value={order.status} onValueChange={(value) => {
-                            if (value === "Menunggu" || value === "Diproses" || value === "Selesai" || value === "Dibatalkan") {
-                              void updateCatalogOrderStatus(order.code, value);
-                            }
-                          }}>
-                            <SelectTrigger aria-label={`Ubah status pesanan ${order.code}`}><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="Menunggu">Menunggu</SelectItem>
-                              <SelectItem value="Diproses">Diproses</SelectItem>
-                              <SelectItem value="Selesai">Selesai</SelectItem>
-                              <SelectItem value="Dibatalkan">Dibatalkan</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {!catalogOrders.length && (
-                      <TableRow><TableCell colSpan={5}><EmptyState icon={<Package size={20} />} title="Belum ada pesanan" description="Pesanan katalog pelanggan akan tampil di sini." /></TableCell></TableRow>
-                    )}
-                  </TableBody>
-                </DataTable>
+              <section className="admin-panel full-panel booking-list-panel">
+                <div className="booking-toolbar">
+                  <label className="admin-search"><Search size={17} aria-hidden="true" /><Input aria-label="Cari pesanan" placeholder="Cari nama, telepon, produk, atau kode..." value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} /></label>
+                  <label className="admin-date-filter"><span>Dari</span><Input type="date" aria-label="Tanggal mulai pesanan" value={orderStartDate} onChange={(event) => setOrderStartDate(event.target.value)} /></label>
+                  <label className="admin-date-filter"><span>Sampai</span><Input type="date" aria-label="Tanggal akhir pesanan" value={orderEndDate} onChange={(event) => setOrderEndDate(event.target.value)} /></label>
+                  {(orderSearch || orderStartDate || orderEndDate || orderStatusFilter !== "Semua") && <Button type="button" variant="ghost" size="sm" onClick={() => { setOrderSearch(""); setOrderStartDate(""); setOrderEndDate(""); setOrderStatusFilter("Semua"); }}>Hapus filter</Button>}
+                </div>
+                <Tabs value={orderStatusFilter} onValueChange={(value) => {
+                  if (value === "Semua" || value === "Menunggu" || value === "Diproses" || value === "Selesai" || value === "Dibatalkan") setOrderStatusFilter(value);
+                }}>
+                  <TabsList className="booking-status-tabs" aria-label="Filter status pesanan">
+                    {(["Menunggu", "Diproses", "Selesai", "Dibatalkan", "Semua"] as const).map((status) => {
+                      const count = status === "Semua" ? catalogOrders.length : catalogOrders.filter((order) => order.status === status).length;
+                      return (
+                        <TabsTrigger key={status} value={status}>
+                          {status === "Menunggu" && count > 0 && <span className="booking-tab-dot" aria-hidden="true" />}
+                          <span className="booking-tab-label">{status}</span><span className="booking-tab-count">{count}</span>
+                        </TabsTrigger>
+                      );
+                    })}
+                  </TabsList>
+                </Tabs>
+                <div className="booking-results-heading"><strong>{visibleOrders.length} pesanan</strong><span>Edit data pelanggan atau buka detail lengkap pesanan.</span></div>
+                <OrderTable
+                  orders={visibleOrders}
+                  onStatusChange={updateCatalogOrderStatus}
+                  onOrderChange={(updatedOrder) => setCatalogOrders((current) => current.map((order) => order.code === updatedOrder.code ? updatedOrder : order))}
+                  isLoading={dashboardLoading}
+                />
               </section>
             </>
           )}

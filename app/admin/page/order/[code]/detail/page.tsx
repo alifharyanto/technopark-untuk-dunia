@@ -41,6 +41,10 @@ async function AdminCatalogOrderGate({ params }: PageProps) {
           <div><dt>Total</dt><dd>{formatRupiah(order.totalPrice)}</dd></div>
           <div><dt>Pembayaran</dt><dd>{order.paymentMethod}</dd></div>
           <div><dt>Status</dt><dd>{order.status}</dd></div>
+          <div><dt>Waktu pemesanan</dt><dd>{new Date(order.createdAt).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })}</dd></div>
+          <div><dt>Alamat IP</dt><dd><code>{order.ipAddress}</code></dd></div>
+          <div><dt>Peramban</dt><dd>{order.userAgent || "Tidak tersedia"}</dd></div>
+          <div><dt>Catatan</dt><dd>{order.note || "Tidak ada catatan"}</dd></div>
         </dl>
       </section>
     </main>
