@@ -44,7 +44,7 @@ export function SiteFooter() {
           </nav>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Untuk Dunia Technopark · SMK Wira Buana Bogor</span>
+          <span>© 2026 Untuk Dunia Technopark · SMK Wira Buana Bogor</span>
         </div>
       </div>
     </footer>
