@@ -37,12 +37,18 @@ export type KaryaItem = {
   content: string;
   coverImage: string | null;
   category: string;
+  creatorName: string;
+  creatorClass: string;
+  creatorUnit: string;
+  creatorBatch: string;
   projectDate: string | null;
   status: "draft" | "published";
   displayOrder: number;
   createdAt: string;
   updatedAt: string;
 };
+
+export type BookingStatus = "Menunggu" | "Dikonfirmasi" | "Siap diambil" | "Selesai" | "Dibatalkan";
 
 export type Booking = {
   code: string;
@@ -54,15 +60,17 @@ export type Booking = {
   mode: "workshop" | "visit";
   media: string[];
   createdAt: string;
-  status: "Menunggu" | "Dikonfirmasi" | "Selesai";
+  status: BookingStatus;
   serviceType?: "general" | "printing";
   className?: string;
   major?: string;
   printSheets?: number;
   printUnitPrice?: number;
   printTotalPrice?: number;
+  colorMode?: string;
   whatsapp?: string;
   printDescription?: string;
+  cancellationReason?: string;
 };
 
 export type BookingCustomerDetails = Pick<Booking, "name" | "phone" | "email" | "address">;
@@ -150,3 +158,24 @@ export const formatRupiah = (amount: number) =>
     currency: "IDR",
     maximumFractionDigits: 0,
   }).format(amount);
+
+export function getBookingFileColorMode(
+  booking: Pick<Booking, "colorMode" | "printDescription" | "problem">,
+  index: number
+): "Berwarna" | "Tidak Berwarna" {
+  const fileNum = index + 1;
+  const desc = `${booking.printDescription || ""} ${booking.problem || ""}`;
+  const pattern = new RegExp(`File\\s*#?${fileNum}\\b[^,\\n|]*?(Berwarna|Tidak Berwarna|Hitam Putih|BW|Warna)`, "i");
+  const match = desc.match(pattern);
+  if (match?.[1]) {
+    const val = match[1].toLowerCase();
+    if (val.includes("tidak") || val.includes("hitam") || val === "bw") {
+      return "Tidak Berwarna";
+    }
+    return "Berwarna";
+  }
+  if (booking.colorMode === "Tidak Berwarna") {
+    return "Tidak Berwarna";
+  }
+  return "Berwarna";
+}

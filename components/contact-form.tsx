@@ -53,19 +53,9 @@ export default function ContactForm({ whatsappUrl }: { whatsappUrl?: string }) {
   }
 
   return (
-    <section className="contact-layout">
-      <div className="contact-intro">
-        <h1>Mari terhubung.</h1>
-        <p>Ada pertanyaan tentang produk atau layanan kami? Kirim pesan, dan tim Untuk Dunia akan menghubungi Anda melalui kontak yang dipilih.</p>
-        <div className="contact-note">
-          <MessageCircle size={18} aria-hidden="true" />
-          <span>Pesan melalui form akan tersimpan di panel admin.</span>
-        </div>
-      </div>
-
-      <form className="contact-form" onSubmit={submitContact}>
+    <form className="contact-form" id="form-kontak" onSubmit={submitContact}>
         <div className="panel-heading">
-          <div><span className="step-label">Kontak Untuk Dunia</span><h2>Kirim pesan</h2></div>
+          <div><h2>Kirim pesan atau pengajuan</h2><p>Pesan diteruskan kepada tim admin Untuk Dunia.</p></div>
           <Send size={18} aria-hidden="true" />
         </div>
 
@@ -123,7 +113,7 @@ export default function ContactForm({ whatsappUrl }: { whatsappUrl?: string }) {
 
         <div className="contact-form-actions">
           <Button type="submit" className="button button-blue" disabled={submitting}>
-            {submitting ? "Mengirim..." : "Kirim ke admin"} <Send size={15} />
+            {submitting ? "Mengirim..." : "Kirim"} <Send size={15} />
           </Button>
           {directWhatsappUrl && (
             <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "button button-outline")} href={directWhatsappUrl} target="_blank" rel="noreferrer">
@@ -131,7 +121,6 @@ export default function ContactForm({ whatsappUrl }: { whatsappUrl?: string }) {
             </a>
           )}
         </div>
-      </form>
-    </section>
+    </form>
   );
 }

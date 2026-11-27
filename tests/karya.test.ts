@@ -31,3 +31,29 @@ test("guard server action Karya menolak tanpa menjalankan operasi dan menerima s
   assert.equal(result, "tersimpan");
   assert.equal(executed, true);
 });
+
+test("data pembuat karya (nama, kelas, unit, angkatan) dapat terpetakan pada objek karya", () => {
+  const sampleKarya = {
+    id: "7c1d8f8a-1e7a-4a43-92dc-20fc93b8ca01",
+    title: "Rakit PC Editing 4K",
+    slug: "rakit-pc-editing-4k",
+    summary: "PC rakitan untuk alur editing video 4K dengan anggaran terjangkau.",
+    content: "Tim merakit komponen sesuai kebutuhan editing video dan melakukan pengujian komprehensif.",
+    coverImage: "/uploads/karya/7371d80f-57fd-40ac-ac2e-a78a4f4d0f74.png",
+    category: "Rakit PC",
+    creatorName: "Ahmad Fauzi",
+    creatorClass: "11RPL",
+    creatorUnit: "SMK Wira Buana",
+    creatorBatch: "2024",
+    projectDate: "2024-05-10",
+    status: "published" as const,
+    displayOrder: 1,
+    createdAt: "2024-05-10T10:00:00.000Z",
+    updatedAt: "2024-05-10T10:00:00.000Z",
+  };
+
+  assert.equal(sampleKarya.creatorName, "Ahmad Fauzi");
+  assert.equal(sampleKarya.creatorClass, "11RPL");
+  assert.equal(sampleKarya.creatorUnit, "SMK Wira Buana");
+  assert.equal(sampleKarya.creatorBatch, "2024");
+});

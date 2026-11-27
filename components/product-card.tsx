@@ -19,6 +19,7 @@ export function ProductCard({ item }: { item: CatalogItem }) {
       </div>
       <div className="product-card-content">
         <h3>{item.name}</h3>
+        <p className="product-card-description">{item.description}</p>
         <div className="product-card-footer">
           <div>
             <strong>{formatRupiah(item.price)}</strong>

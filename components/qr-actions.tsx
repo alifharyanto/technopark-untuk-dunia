@@ -4,7 +4,17 @@ import { useState } from "react";
 import { Check, Copy, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function CopyButton({ value, label = "Salin kode" }: { value: string; label?: string }) {
+export function CopyButton({
+  value,
+  label = "Salin kode",
+  size,
+  className,
+}: {
+  value: string;
+  label?: string;
+  size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg";
+  className?: string;
+}) {
   const [state, setState] = useState<"idle" | "copied" | "error">("idle");
 
   async function copy() {
@@ -18,9 +28,16 @@ export function CopyButton({ value, label = "Salin kode" }: { value: string; lab
   }
 
   return (
-    <span className="copy-button-wrap">
-      <Button type="button" variant="outline" onClick={() => void copy()} aria-label={label}>
-        {state === "copied" ? <Check size={16} /> : <Copy size={16} />}
+    <span className="copy-button-wrap inline-flex items-center">
+      <Button
+        type="button"
+        variant="outline"
+        size={size}
+        className={className}
+        onClick={() => void copy()}
+        aria-label={label}
+      >
+        {state === "copied" ? <Check size={size === "xs" ? 12 : 16} /> : <Copy size={size === "xs" ? 12 : 16} />}
         {state === "copied" ? "Tersalin" : label}
       </Button>
       <span className="sr-only" aria-live="polite">

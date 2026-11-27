@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"secondary":"#855300","surface-container":"#e9edff","error":"#ba1a1a","on-primary-fixed":"#00174b","tertiary-fixed-dim":"#4edea3","on-surface-variant":"#434655","surface-tint":"#0053db","on-secondary-container":"#684000","error-container":"#ffdad6","surface":"#f9f9ff","on-tertiary":"#ffffff","inverse-primary":"#b4c5ff","tertiary-container":"#007d55","on-tertiary-container":"#bdffdb","primary-fixed":"#dbe1ff","surface-container-low":"#f1f3ff","on-primary":"#ffffff","surface-bright":"#f9f9ff","primary-container":"#2563eb","secondary-container":"#fea619","surface-container-highest":"#dce2f6","inverse-surface":"#2a3040","primary":"#004ac6","tertiary":"#006242","on-tertiary-fixed":"#002113","outline":"#737686","secondary-fixed-dim":"#ffb95f","on-secondary-fixed-variant":"#653e00","surface-container-lowest":"#ffffff","background":"#f9f9ff","surface-variant":"#dce2f6","tertiary-fixed":"#6ffbbe","on-error-container":"#93000a","on-background":"#151b2a","surface-dim":"#d3daee","on-secondary":"#ffffff","on-tertiary-fixed-variant":"#005236","on-surface":"#151b2a","outline-variant":"#c3c6d7","on-primary-container":"#eeefff","on-error":"#ffffff","on-secondary-fixed":"#2a1700","secondary-fixed":"#ffddb8","primary-fixed-dim":"#b4c5ff","surface-container-high":"#e2e8fc","inverse-on-surface":"#edf0ff","on-primary-fixed-variant":"#003ea8"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"margin":"2rem","space-xl":"2rem","space-lg":"1.5rem","space-md":"1rem","space-xs":"0.25rem","space-sm":"0.5rem","gutter":"1.5rem","gutter-mobile":"1rem","margin-mobile":"1rem"},fontFamily:{"headline-md":["Space Grotesk"],"headline-xl":["Space Grotesk"],"metric-display":["Space Grotesk"],"label-md":["DM Sans"],"headline-lg":["Space Grotesk"],"body-sm":["DM Sans"],"headline-sm":["Space Grotesk"],"label-sm":["DM Sans"],"headline-lg-mobile":["Space Grotesk"],"body-lg":["DM Sans"],"body-md":["DM Sans"],"headline-xl-mobile":["Space Grotesk"]},fontSize:{"headline-md":["24px",{lineHeight:"32px",letterSpacing:"-0.02em",fontWeight:"600"}],"headline-xl":["48px",{lineHeight:"56px",letterSpacing:"-0.03em",fontWeight:"700"}],"metric-display":["36px",{lineHeight:"44px",letterSpacing:"-0.03em",fontWeight:"700"}],"label-md":["14px",{lineHeight:"20px",fontWeight:"500"}],"headline-lg":["32px",{lineHeight:"40px",letterSpacing:"-0.025em",fontWeight:"700"}],"body-sm":["13px",{lineHeight:"18px",fontWeight:"400"}],"headline-sm":["18px",{lineHeight:"26px",letterSpacing:"-0.015em",fontWeight:"600"}],"label-sm":["12px",{lineHeight:"16px",letterSpacing:"0.02em",fontWeight:"600"}],"headline-lg-mobile":["24px",{lineHeight:"32px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-lg":["18px",{lineHeight:"28px",fontWeight:"400"}],"body-md":["15px",{lineHeight:"22px",fontWeight:"400"}],"headline-xl-mobile":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"700"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-4"><div class="flex items-center gap-3"><img alt="Logo Untuk Dunia Technopark" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrCjHMRK0V7MG7NLeeJHBajiqmNtbMm9ETpFdUrrZKcsdTJZrs6IUXVdtdPqcsdaBvoF0M04B3g_OV3trrZmOHZQhvNWrQtREfKV_wujQXIUxS0tTgwIu6Pax72dQN2hPpWllquGsCClXWg_ZRhvwgQhdBDW-EiSoYaPQBj3KRGM--svIL2543GQ3sNwb-6-QU2SxATL96wbZZNBbRrGQJkxLvFc9htF0KXO2JwNp3V2"/><div class="flex flex-col"><div class="flex items-center gap-2"><span class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Untuk Dunia</span><span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/30 hidden sm:inline-block">SMKS Wira Buana 2</span></div></div></div><nav class="hidden md:flex items-center gap-1 lg:gap-2" data-active-classes="bg-surface-container-high text-primary font-bold rounded-lg"><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="beranda" href="#">Beranda</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="tentang" href="#">Tentang</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="layanan" href="#">Layanan</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="katalog" href="#">Katalog</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="karya" href="#">Karya</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="kontak" href="#">Kontak</a></nav><div class="flex items-center gap-3"><a class="px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md shadow-[0_1px_2px_rgba(11,18,32,0.04)] transition-colors flex items-center justify-center" data-path="booking" href="#">Pesan / Booking</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]"><div class="flex flex-col w-full">
+<!-- Top Section: Breadcrumb & Header & Stats -->
+<section class="w-full bg-surface-container-low/40 pt-10 pb-12 px-6 lg:px-12">
+<div class="max-w-7xl mx-auto space-y-8">
+<!-- Breadcrumb & Top Indicator -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<nav class="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+<a class="hover:text-primary transition-colors flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-[16px]">home</span>
+            Beranda
+          </a>
+<span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span>
+<span class="text-on-surface-variant">Karya Siswa</span>
+<span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span>
+<span class="text-primary font-semibold">Showcase Portofolio Vokasi</span>
+</nav>
+<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest shadow-sm">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold tracking-wide uppercase">Teaching Factory • Tahun Ajaran 2024/2025</span>
+</div>
+</div>
+<!-- Main Title Block with High Contrast Typography -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+<div class="lg:col-span-8 space-y-4">
+<div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-semibold tracking-wide">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+            Etalase Karya &amp; Proyek Riil Siswa SMKS Wira Buana 2
+          </div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight leading-tight">
+            Karya Nyata Siswa, Bukti Keahlian Standar Industri.
+          </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-3xl leading-relaxed">
+            Eksplorasi portofolio aplikasi, arsitektur jaringan fiber optik, rancang bangun workstation lab, dan diagnostik mikrosolder perangkat keras yang dikerjakan langsung oleh siswa dalam skema pembelajaran Teaching Factory dan Project-Based Learning terakreditasi.
+          </p>
+</div>
+<div class="lg:col-span-4 flex lg:justify-end">
+<div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm space-y-3 w-full sm:w-auto">
+<div class="flex items-center justify-between gap-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">Verifikasi Mutu TEFA</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">Sertifikasi BNSP</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Setiap karya melalui uji ketahanan, code review instruktur industri, dan lolos uji komisioning klien DUDI.</p>
+</div>
+</div>
+</div>
+<!-- Quick Metrics Strip -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+<div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm flex items-start gap-4">
+<div class="p-3 rounded-xl bg-primary-fixed text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">terminal</span>
+</div>
+<div class="space-y-0.5 min-w-0">
+<div class="font-metric-display text-metric-display text-on-surface tracking-tight">48+</div>
+<div class="font-label-md text-label-md text-on-surface font-semibold truncate">Proyek Software &amp; Web</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Sistem aktif di 14 instansi</div>
+</div>
+</div>
+<div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm flex items-start gap-4">
+<div class="p-3 rounded-xl bg-tertiary-fixed text-tertiary shrink-0">
+<span class="material-symbols-outlined text-[24px]">settings_ethernet</span>
+</div>
+<div class="space-y-0.5 min-w-0">
+<div class="font-metric-display text-metric-display text-on-surface tracking-tight">120+</div>
+<div class="font-label-md text-label-md text-on-surface font-semibold truncate">Titik Jaringan &amp; CCTV</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">FO &amp; IP Cam sertifikasi OTDR</div>
+</div>
+</div>
+<div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm flex items-start gap-4">
+<div class="p-3 rounded-xl bg-surface-container-high text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[24px]">memory</span>
+</div>
+<div class="space-y-0.5 min-w-0">
+<div class="font-metric-display text-metric-display text-on-surface tracking-tight">250+</div>
+<div class="font-label-md text-label-md text-on-surface font-semibold truncate">Workstation Dirakit</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Stress-test 24 jam non-stop</div>
+</div>
+</div>
+<div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm flex items-start gap-4">
+<div class="p-3 rounded-xl bg-secondary-fixed text-secondary shrink-0">
+<span class="material-symbols-outlined text-[24px]">grade</span>
+</div>
+<div class="space-y-0.5 min-w-0">
+<div class="font-metric-display text-metric-display text-on-surface tracking-tight">98.5%</div>
+<div class="font-label-md text-label-md text-on-surface font-semibold truncate">Kepuasan Klien DUDI</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Berdasarkan survey audit 2024</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Filter, Search, & Controls Toolbar -->
+<section class="sticky top-16 z-30 w-full bg-surface-container-lowest shadow-[0_2px_8px_rgba(0,0,0,0.03)] py-4 px-6 lg:px-12">
+<div class="max-w-7xl mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+<!-- Category Filter Pills -->
+<div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0" id="filter-container">
+<button class="filter-btn px-4 py-2 rounded-full font-label-md text-label-md bg-primary-container text-on-primary font-semibold transition-all shrink-0 shadow-sm" data-category="all">
+          Semua Karya <span class="ml-1 text-on-primary-container text-xs opacity-90">(36)</span>
+</button>
+<button class="filter-btn px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface-variant hover:text-on-surface font-medium transition-all shrink-0" data-category="software">
+          Software &amp; Web <span class="ml-1 text-on-surface-variant text-xs">(14)</span>
+</button>
+<button class="filter-btn px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface-variant hover:text-on-surface font-medium transition-all shrink-0" data-category="jaringan">
+          CCTV &amp; Jaringan <span class="ml-1 text-on-surface-variant text-xs">(9)</span>
+</button>
+<button class="filter-btn px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface-variant hover:text-on-surface font-medium transition-all shrink-0" data-category="hardware">
+          Rakitan PC &amp; Hardware <span class="ml-1 text-on-surface-variant text-xs">(8)</span>
+</button>
+<button class="filter-btn px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface-variant hover:text-on-surface font-medium transition-all shrink-0" data-category="servis">
+          Servis &amp; Maintenance <span class="ml-1 text-on-surface-variant text-xs">(5)</span>
+</button>
+</div>
+<!-- Search & Sorting Actions -->
+<div class="flex items-center gap-3 shrink-0">
+<div class="relative w-full sm:w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span>
+<input class="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-container-low font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest shadow-sm transition-all" placeholder="Cari karya / nama siswa..." type="text"/>
+</div>
+<div class="relative shrink-0">
+<select class="h-10 pl-3 pr-8 rounded-xl bg-surface-container-low font-label-md text-label-md text-on-surface font-medium focus:outline-none focus:bg-surface-container-lowest appearance-none cursor-pointer shadow-sm transition-all">
+<option>Terbaru (2024/2025)</option>
+<option>Penghargaan LKS Teratas</option>
+<option>Paling Banyak Diimplementasi</option>
+<option>Skor Pengujian DUDI</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">expand_more</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Main Content Showcase -->
+<div class="w-full px-6 lg:px-12 py-10">
+<div class="max-w-7xl mx-auto space-y-12">
+<!-- HERO SHOWCASE / FEATURED LARGE BENTO CARD -->
+<div class="rounded-3xl bg-surface-container-lowest shadow-md overflow-hidden transition-all">
+<div class="grid grid-cols-1 lg:grid-cols-12">
+<!-- Visual & Live Badges (Left Column - 7 Cols) -->
+<div class="lg:col-span-7 bg-surface-container p-6 lg:p-8 flex flex-col justify-between relative min-h-[380px] lg:min-h-[440px]">
+<!-- Ambient Graphic Background / Real Showcase Mockup -->
+<div class="absolute inset-0 bg-cover bg-center mix-blend-multiply opacity-95" data-alt="Modern crisp UI dashboard interface for school cooperative POS showing transaction graphs, inventory management panels, QRIS scanner interface on sleek dark-blue and white screens, presented in a clean angled isometric laptop mockup in high precision studio lighting." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuATgXQSIDJhOKeBVlgXv83tSCFF8DB9jOZVTs4UOIyPEVIhcoxI9edduSOwmB_dh9FF-iTLw_dINcFPTLD_a4j4UDtyYjWUntLnXm__PNz1W1p7gmJvd9mqDFRDIvv5_rqvzJR5QBNHTQS95lVD_fMB9q4k7remeOy7818z457gfKpOW__gVWDryxRuUb3gwCpV3hVlihaMuimTL304lhVAHGh1t-9Yhr1rfx6p8eA5')"></div>
+<div class="relative z-10 flex flex-wrap items-center gap-2">
+<span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary font-label-sm text-label-sm font-bold flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">military_tech</span>
+                Juara 1 LKS Wilayah Bogor 2024
+              </span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur text-primary font-label-sm text-label-sm font-semibold flex items-center gap-1 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+                Diadopsi 6 Sekolah Mitra
+              </span>
+</div>
+<!-- Inset Tech Spec Pill in Left Bottom -->
+<div class="relative z-10 p-4 rounded-2xl bg-surface-container-lowest/95 backdrop-blur shadow-sm space-y-2 max-w-md">
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span class="font-bold text-on-surface uppercase tracking-wider">Stack Teknologi Produksi</span>
+<span>v3.2 Production</span>
+</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2 py-0.5 rounded-md bg-surface-container-high font-label-sm text-label-sm text-on-surface-variant font-medium">Laravel 11</span>
+<span class="px-2 py-0.5 rounded-md bg-surface-container-high font-label-sm text-label-sm text-on-surface-variant font-medium">Vue 3 SFC</span>
+<span class="px-2 py-0.5 rounded-md bg-surface-container-high font-label-sm text-label-sm text-on-surface-variant font-medium">Tailwind CSS</span>
+<span class="px-2 py-0.5 rounded-md bg-surface-container-high font-label-sm text-label-sm text-on-surface-variant font-medium">PostgreSQL</span>
+<span class="px-2 py-0.5 rounded-md bg-surface-container-high font-label-sm text-label-sm text-on-surface-variant font-medium">Midtrans QRIS</span>
+</div>
+</div>
+</div>
+<!-- Project Context & Student Credits (Right Column - 5 Cols) -->
+<div class="lg:col-span-5 p-8 lg:p-10 flex flex-col justify-between space-y-6">
+<div class="space-y-4">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-md bg-primary-fixed text-primary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+                  Software Engineering • RPL
+                </span>
+<span class="text-on-surface-variant text-label-sm font-medium">Proyek TEFA Komersial</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold leading-tight">
+                Sistem POS &amp; Inventaris Digital Koperasi Sekolah Terintegrasi QRIS Statis &amp; Dinamis
+              </h2>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+                Platform kasir multi-kasir berbasis Cloud yang memproses transaksi harian kantin dan koperasi secara real-time dengan pencatatan akuntansi otomatis, integrasi mesin thermal printer Bluetooth, dan dashboard pantau persediaan stok kadaluarsa.
+              </p>
+<!-- Impact Metrics Box -->
+<div class="grid grid-cols-2 gap-3 p-4 rounded-xl bg-surface-container-low">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant font-medium">Total Transaksi</div>
+<div class="font-headline-sm text-headline-sm text-on-surface font-bold">14.800+</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant font-medium">Response Latency</div>
+<div class="font-headline-sm text-headline-sm text-tertiary font-bold">&lt; 140ms</div>
+</div>
+</div>
+</div>
+<!-- Student Creators & Mentorship Attribution Box -->
+<div class="space-y-4 pt-4">
+<div class="p-4 rounded-xl bg-surface-container-low space-y-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary font-bold flex items-center justify-center font-headline-sm text-sm shrink-0">
+                    WB
+                  </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-bold truncate">Tim Pengembang: M. Fakhri, Siti N., Arya P.</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Siswa XII RPL 1 • Angkatan 2024</p>
+</div>
+</div>
+<div class="text-xs text-on-surface-variant flex items-center gap-1.5 pt-1">
+<span class="material-symbols-outlined text-[16px] text-primary">school</span>
+<span><strong>Pembimbing:</strong> Didik Prasetyo, S.Kom. &amp; DUDI Mentor PT Telkom Akses</span>
+</div>
+</div>
+<!-- Action Links -->
+<div class="flex flex-col sm:flex-row items-center gap-3 pt-2">
+<a class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-semibold text-center transition-colors shadow-sm flex items-center justify-center gap-2" href="#">
+<span class="material-symbols-outlined text-[18px]">menu_book</span>
+                  Lihat Case Study Lengkap
+                </a>
+<a class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md font-semibold text-center transition-colors flex items-center justify-center gap-2" href="#">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+                  Kunjungi Live Demo
+                </a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION TITLE & COUNT -->
+<div class="flex items-center justify-between pt-4">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">Katalog Eksplorasi Proyek</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Menampilkan seluruh karya teruji dari laboratorium Rekayasa Perangkat Lunak dan Teknik Komputer Jaringan.</p>
+</div>
+<div class="hidden sm:flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-container"></span>
+<span>Semua karya memiliki dokumentasi skematik &amp; git repository</span>
+</div>
+</div>
+<!-- BENTO / MASONRY GRID OF STUDENT PROJECTS -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="projects-grid">
+<!-- CARD 1: Rakitan PC Workstation (Spans 1 Col) -->
+<article class="project-card rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group" data-category="hardware">
+<div>
+<div class="relative h-52 w-full overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-300" data-alt="Precision assembled dual monitor custom computer workstation with tidy black sleeved cable management, illuminated copper CPU cooler, high-end GPU bracket, inside a modern vocational school computer lab setting." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD0ktiysyHD97xMqpZMbmZi0dLLdL78y3uSeKnhP-xnHrPiiDpdfGUFX6W_EoWPewr2VofH4XqUPyc7S_MG50izbtEitdnEc5-xdgr_ZEy_5eooEfY_NcDu3FlokOX0U-wpKTvxWDNrsbZ3kFXX9qg5aUjI9ODHGAEMKYtlf86cB4F_9S7AMyNEveyinANmCSAq19YUPsqNIyzO6N7TShubir_Xkt8dKhDVBYxRjqea')"></div>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur font-label-sm text-label-sm text-on-surface font-bold">
+                  Rakitan PC
+                </span>
+<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
+                  QC Passed 100%
+                </span>
+</div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex items-center justify-between text-xs text-on-surface-variant font-medium">
+<span>Hardware Lab Workstation</span>
+<span class="font-mono">ID: TEFA-HW-028</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-primary transition-colors leading-snug">
+                PC Workstation AI Lab Intel Gen-13 Dual-Monitor Setup
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 leading-relaxed">
+                Dirancang khusus untuk simulasi render AutoCAD arsitektur dan editing 4K multimedia sekolah. Mengusung manajemen thermal pendingin cairan 240mm dengan uji beban benchmark 72 jam stabil tanpa thermal throttling.
+              </p>
+<div class="pt-2 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Core i7-13700</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">RTX 4060 8GB</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">32GB DDR5 5600MHz</span>
+</div>
+</div>
+</div>
+<div class="p-6 pt-0 space-y-4">
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center font-headline-sm text-xs shrink-0">
+                  FR
+                </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">Farhan Ramadhan</p>
+<p class="text-xs text-on-surface-variant truncate">TKJ • Angkatan 2024</p>
+</div>
+</div>
+<a class="text-primary hover:text-on-primary-fixed-variant p-1 rounded-lg transition-colors flex items-center" href="#" title="Detail Karya">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+<!-- CARD 2: Fiber Optic & Jaringan (Spans 1 Col) -->
+<article class="project-card rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group" data-category="jaringan">
+<div>
+<div class="relative h-52 w-full overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-300" data-alt="Telecommunication student performing high-precision fiber optic fusion splicing using a yellow optical splicer tool, clean fiber cores with protective sleeves, focused technical macro view under laboratory lighting." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBJ3J729gSt4_04Dlbnktb1LBLJHs8t_0tFN4oe-fuIb3VwY2M1Q5yoe0x6F4sl3yZ_zlkfOPUdBDuIWrd1e0Gc3OxFaEsdtERA4e9ORy1MsBv-r6OHudfTUF74pqJ1bjE6o6Y12-ZqrRNrX2_HcVEvaMXXqFdpDMfijcIWV8k1KOLPRp9epQUjBTlGL5n-7-ZSdkMnPjK2S_LlqUAvOkeiXJT6AUaKBi9N2KrUd_zv')"></div>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur font-label-sm text-label-sm text-on-surface font-bold">
+                  CCTV &amp; Jaringan
+                </span>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-semibold">
+                  Uji BNSP Terverifikasi
+                </span>
+</div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex items-center justify-between text-xs text-on-surface-variant font-medium">
+<span>Infrastruktur Jaringan Kampus</span>
+<span class="font-mono">ID: TEFA-NET-014</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-primary transition-colors leading-snug">
+                Instalasi &amp; Mapping Fiber Optic Backbone Gedung Pusat
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 leading-relaxed">
+                Penarikan kabel 12-core single-mode outdoor dari Ruang Server ke 4 gedung belajar. Splicing fusion presisi tinggi dengan redaman rata-rata 0.18 dB per joint dan dokumentasi sertifikasi OTDR lengkap.
+              </p>
+<div class="pt-2 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Fusion Splicer Fujikura</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">OTDR Anritsu</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Loss &lt; 0.2dB</span>
+</div>
+</div>
+</div>
+<div class="p-6 pt-0 space-y-4">
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-bold flex items-center justify-center font-headline-sm text-xs shrink-0">
+                  RD
+                </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">Rizky Aditya &amp; Daffa A.</p>
+<p class="text-xs text-on-surface-variant truncate">TKJ • Angkatan 2024</p>
+</div>
+</div>
+<a class="text-primary hover:text-on-primary-fixed-variant p-1 rounded-lg transition-colors flex items-center" href="#" title="Detail Karya">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+<!-- CARD 3: Software Web App (Spans 1 Col) -->
+<article class="project-card rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group" data-category="software">
+<div>
+<div class="relative h-52 w-full overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-300" data-alt="Digital ticketing helpdesk web interface with status timelines, QR code scanner modal, responsive modern UI design displayed on high resolution mobile and tablet mockups." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCilgaCyuswu-SIsVPAcw1ryRkN4E1BSwYQxv1ZV6jKXDOoLpfYyYZJMdO9WYsjKtKhNtheaCZ9oERasEPwl_WqNKoGj4TOMbjE5P7kdgts8M7Lv6jYqChRwg14A9hi5Mot5siLYpCWonfbz5MIIkdNarMph72qc1T8fvTV09IrnrEs6UxWp0F96Fkxu_SUI9q9wIDelF9NNdKxX5254ZPapt75tm0Sr9IIpYhIuMwy')"></div>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur font-label-sm text-label-sm text-on-surface font-bold">
+                  Software
+                </span>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-semibold">
+                  Implementasi Aktif TEFA
+                </span>
+</div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex items-center justify-between text-xs text-on-surface-variant font-medium">
+<span>Web Application • Ticketing</span>
+<span class="font-mono">ID: TEFA-DEV-042</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-primary transition-colors leading-snug">
+                Portal Tiket Servis Technopark QR-Based Tracking
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 leading-relaxed">
+                Web app real-time pelacakan status servis laptop klien. Memindai QR code fisik nota pengerjaan, menampilkan diagnosa teknisi, estimasi ketersediaan sparepart, serta konfirmasi garansi digital.
+              </p>
+<div class="pt-2 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Next.js 14</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Prisma ORM</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Pusher WebSockets</span>
+</div>
+</div>
+</div>
+<div class="p-6 pt-0 space-y-4">
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center font-headline-sm text-xs shrink-0">
+                  NZ
+                </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">Nabila Zahra &amp; Kevin S.</p>
+<p class="text-xs text-on-surface-variant truncate">RPL • Angkatan 2025</p>
+</div>
+</div>
+<a class="text-primary hover:text-on-primary-fixed-variant p-1 rounded-lg transition-colors flex items-center" href="#" title="Detail Karya">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+<!-- CARD 4: Servis & Maintenance Micro-soldering (Spans 1 Col) -->
+<article class="project-card rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group" data-category="servis">
+<div>
+<div class="relative h-52 w-full overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-300" data-alt="Extreme close up of precision micro soldering on laptop motherboard under digital microscope showing surface mount MOSFET chips, solder paste, and thin precision tweezers." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDC3SKorFVcJcZZuYPTo_PZE7CuaqiiUR9bJULHpDH05EjJbJlYoIVXQyFboUeJeDuWIR7PYTU2yKcWvg89IApdAhYBqODTqEy1cGXMGFKJ0U_ZzViqLARljNfqT09FBIZII0UhscB5A7-AdNSQ1sq88H_vNHUJxETvZ8PldAvyswdXpfweXf_ujeVhDrbZpEXWdMX3D1VH9POUqmrA477uZvDsb2RiOZy9bGVBHOUu')"></div>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur font-label-sm text-label-sm text-on-surface font-bold">
+                  Servis &amp; Hardware
+                </span>
+<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
+                  Terselesaikan 100%
+                </span>
+</div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex items-center justify-between text-xs text-on-surface-variant font-medium">
+<span>Restorasi Komponen Presisi</span>
+<span class="font-mono">ID: TEFA-SRV-009</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-primary transition-colors leading-snug">
+                Restorasi Motherboard Laptop Gaming Asus ROG Short-Circuit
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 leading-relaxed">
+                Diagnostik termal thermal-camera untuk menemukan short pada power rail 19V. Penggantian SMD MOSFET ganda dan IC charge management dengan teknik hot-air rework station dan re-pasting liquid metal.
+              </p>
+<div class="pt-2 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">FLIR Thermal Camera</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Quick 861DW Rework</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">SMD Solder</span>
+</div>
+</div>
+</div>
+<div class="p-6 pt-0 space-y-4">
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-bold flex items-center justify-center font-headline-sm text-xs shrink-0">
+                  IS
+                </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">Ilham Saputra</p>
+<p class="text-xs text-on-surface-variant truncate">TKJ Servis Lab • Angkatan 2024</p>
+</div>
+</div>
+<a class="text-primary hover:text-on-primary-fixed-variant p-1 rounded-lg transition-colors flex items-center" href="#" title="Detail Karya">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+<!-- CARD 5: Software & IoT RFID Attendance (Spans 1 Col) -->
+<article class="project-card rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group" data-category="software">
+<div>
+<div class="relative h-52 w-full overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-300" data-alt="Digital wall mounted RFID attendance gate scanner terminal with small LCD status display and student ID card interaction, clean modern high school hallway background." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCgxi8zx8auPmGD5ITBOZ2vwOVYXNmSKXjO6XeccQQRiljJL-fvSJnn3gPZMdDxn0JOWHisAxaS590STEd4HmUzeH_vYYY0a9Iuf_xyyjfAMl1Y1SNtiCRgfFCfIDdGsHtkAkhwZBeDScWXvGVzFH6vq11l3z8dS_jIlzG-wxCMPqL8wFx4FzmW1djC-f04E4NAvfPo61DhxYHR4ebofrT8hzGYs9-ACmO9YcADs7iW')"></div>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur font-label-sm text-label-sm text-on-surface font-bold">
+                  Software &amp; IoT
+                </span>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">emoji_events</span>
+                  Juara 2 LKS Bogor
+                </span>
+</div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex items-center justify-between text-xs text-on-surface-variant font-medium">
+<span>Automation &amp; WhatsApp Gateway</span>
+<span class="font-mono">ID: TEFA-DEV-033</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-primary transition-colors leading-snug">
+                Aplikasi Manajemen Kehadiran Siswa RFID &amp; WhatsApp Bot
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 leading-relaxed">
+                Gateway presensi kartu pintar terhubung REST API yang secara otomatis mengirimkan notifikasi waktu masuk/keluar ke nomor WhatsApp orang tua dalam tempo di bawah 3 detik.
+              </p>
+<div class="pt-2 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Node.js Express</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Baileys WA API</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">ESP32 RC522</span>
+</div>
+</div>
+</div>
+<div class="p-6 pt-0 space-y-4">
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center font-headline-sm text-xs shrink-0">
+                  AP
+                </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">Alifia Putri &amp; Fajar</p>
+<p class="text-xs text-on-surface-variant truncate">RPL • Angkatan 2024</p>
+</div>
+</div>
+<a class="text-primary hover:text-on-primary-fixed-variant p-1 rounded-lg transition-colors flex items-center" href="#" title="Detail Karya">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+<!-- CARD 6: Network Rack Server Audit & Setup (Spans 1 Col) -->
+<article class="project-card rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group" data-category="jaringan">
+<div>
+<div class="relative h-52 w-full overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-300" data-alt="Impeccably organized commercial server rack with neat color coded blue ethernet patch cables in horizontal managers, blinking LED activity lights on Mikrotik routers and enterprise gigabit switches." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDeHEjUd0_BjIXGvrFqtO-Yw4TGHTDHgwDHKHl-_XYJI-NqTezapncAGKAfpzp6ZmIAN1z8Xgz8Dto2-MwUK8J3E1ID85hdwL1HsDF_7E0508Fnc4dF_tjG1R-EaUn-5FOIzuzOuUonUT2gCb3PVg_DEj0AxwQAnmnQ0rkm2yGwYVDqTZVBXGXzJv0-i9D_15lOpYedP_yT-7QWYFgznQpKLo4bBL8z9R33nnh9AecH')"></div>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur font-label-sm text-label-sm text-on-surface font-bold">
+                  CCTV &amp; Jaringan
+                </span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm font-semibold">
+                  Lab Komputer CBT
+                </span>
+</div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex items-center justify-between text-xs text-on-surface-variant font-medium">
+<span>Infrastructure • Enterprise Networking</span>
+<span class="font-mono">ID: TEFA-NET-022</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-primary transition-colors leading-snug">
+                Audit Keamanan &amp; Penataan Rack Server Lab CBT
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 leading-relaxed">
+                Implementasi vertical cable routing, konfigurasi Mikrotik CCR1009 dengan failover load-balancing dual ISP dan segregasi VLAN untuk mengamankan 320 klien ujian bersamaan.
+              </p>
+<div class="pt-2 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Mikrotik RouterOS v7</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">VLAN Trunking</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Failover BGP/OSPF</span>
+</div>
+</div>
+</div>
+<div class="p-6 pt-0 space-y-4">
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-bold flex items-center justify-center font-headline-sm text-xs shrink-0">
+                  BK
+                </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">Bagas Kurniawan &amp; Eko P.</p>
+<p class="text-xs text-on-surface-variant truncate">TKJ Jaringan • Angkatan 2024</p>
+</div>
+</div>
+<a class="text-primary hover:text-on-primary-fixed-variant p-1 rounded-lg transition-colors flex items-center" href="#" title="Detail Karya">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+<!-- CARD 7: Mini PC Cluster Lab (Hardware) -->
+<article class="project-card rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group" data-category="hardware">
+<div>
+<div class="relative h-52 w-full overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-300" data-alt="Compact mini PC server node cluster in transparent acrylic custom stacked chassis on a wooden laboratory bench with clean cabling and quiet silent fans running." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCuRZNyFO1sXjpZwLHvXeychiZnnQmjQ6Mr_ff-gizFulwq1mC2f-O1QUN9trMMvQun8eakNdD5018nNonF_-RnGMa1Llia4DmpoIOkRE-oX0wu-bsWXgy8KZAqPx9z2JEQ4a-8SEb_uZlG8tFk89k9DNj9G9DyqdTVM9Lb2e-cUN0xt19E87XwCa5LL1VKcxqJyWP_02cOy4VfSmObcTS3VJZ_8WIued6ZxX5lEcJj')"></div>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur font-label-sm text-label-sm text-on-surface font-bold">
+                  Rakitan PC &amp; Hardware
+                </span>
+<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
+                  Eco Green IT (35W)
+                </span>
+</div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex items-center justify-between text-xs text-on-surface-variant font-medium">
+<span>Micro Server Architecture</span>
+<span class="font-mono">ID: TEFA-HW-031</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-primary transition-colors leading-snug">
+                Mini PC Cluster Ubuntu Server Hemat Daya Praktikum Basis Data
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 leading-relaxed">
+                Solusi server mandiri untuk 120 siswa dalam pembelajaran SQL dan Docker container tanpa membebani tagihan listrik sekolah, hanya mengonsumsi daya rata-rata 35 Watt per node.
+              </p>
+<div class="pt-2 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Ubuntu Server LTS</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Docker Compose</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">SSD NVMe 1TB</span>
+</div>
+</div>
+</div>
+<div class="p-6 pt-0 space-y-4">
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center font-headline-sm text-xs shrink-0">
+                  DP
+                </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">Dimas Pratama</p>
+<p class="text-xs text-on-surface-variant truncate">TKJ • Angkatan 2025</p>
+</div>
+</div>
+<a class="text-primary hover:text-on-primary-fixed-variant p-1 rounded-lg transition-colors flex items-center" href="#" title="Detail Karya">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+<!-- CARD 8: Smart IoT Hydroponic Greenhouse (Software & IoT) -->
+<article class="project-card rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group" data-category="software">
+<div>
+<div class="relative h-52 w-full overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-300" data-alt="Modern indoor agricultural smart hydroponic greenhouse showing green leafy plants, digital moisture sensors embedded in soil, and a tablet displaying sensor analytics." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAx2tTYJ3saCuUI45x6e3XE9w_7t-Mo7xn4nvz1dlwP3_SmAQgzVcuI_x9_d33C1kLbP3EEQ_xniA5NG4nlrOCDt_fe9_MvjUfvrawa7NDGzaReNRuf5ArYt7-skQfZDf__6_MccdAYZ3dLBLRQ9ZFS7cF_zIaV1BDBd6TeV19SflIzgLRzgwAKX5OiRgtJMgwc0-m36q-027ezOUt_vOjwMgG6c0NvmiQfnoSrbHhh')"></div>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur font-label-sm text-label-sm text-on-surface font-bold">
+                  Software &amp; IoT
+                </span>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-semibold">
+                  Sinergi Agribisnis Mitra
+                </span>
+</div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex items-center justify-between text-xs text-on-surface-variant font-medium">
+<span>AgriTech Automation System</span>
+<span class="font-mono">ID: TEFA-IOT-005</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-primary transition-colors leading-snug">
+                Smart Greenhouse Telemetri Suhu &amp; Irigasi Otomatis ESP32
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 leading-relaxed">
+                Dashboard analitik MQTT untuk monitoring pH air, kelembaban udara, dan pengatur pompa nutrisi otomatis berbasis mikrokontroler dengan integrasi panel surya mandiri.
+              </p>
+<div class="pt-2 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">ESP32 DevKit</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">MQTT Broker</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Grafana Cloud</span>
+</div>
+</div>
+</div>
+<div class="p-6 pt-0 space-y-4">
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-bold flex items-center justify-center font-headline-sm text-xs shrink-0">
+                  ZF
+                </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">Zaidan Fatih &amp; Tim IoT</p>
+<p class="text-xs text-on-surface-variant truncate">RPL • Angkatan 2024</p>
+</div>
+</div>
+<a class="text-primary hover:text-on-primary-fixed-variant p-1 rounded-lg transition-colors flex items-center" href="#" title="Detail Karya">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+<!-- CARD 9: Servis TV & Monitor LED Backlight Repair -->
+<article class="project-card rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group" data-category="servis">
+<div>
+<div class="relative h-52 w-full overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-300" data-alt="Electronics student using digital multimeter and LED strip tester to diagnose illuminated backlight bars of an opened flat screen monitor on an anti static ESD workbench." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBEQfIPEdh1IK95D6iRlqu-HSE_xdxdetGZ1ylvneuiCM03Psn1n3HwU6-NsNiQpMYi3bgR9XCHNyUcNsx7A7Tt1EkE4H_wQPnd-t8x__G6N879f28ntl3Uxpou2NS7xaqfUNUksLebkMfN3B1JC6BnJnatzoEyd90Dnj3ionpTXg7ivsFZxLceBcqEvCQwh3qU_AcRW4ao_IGNu1aOlVBRuVYCHp2j7q3peCq8NIf7')"></div>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur font-label-sm text-label-sm text-on-surface font-bold">
+                  Servis &amp; Maintenance
+                </span>
+<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
+                  QC Passed
+                </span>
+</div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex items-center justify-between text-xs text-on-surface-variant font-medium">
+<span>Display &amp; Power Supply Recondition</span>
+<span class="font-mono">ID: TEFA-SRV-015</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-primary transition-colors leading-snug">
+                Perbaikan Inverter &amp; Penggantian Strip LED Monitor Lab CBT
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 leading-relaxed">
+                Pemulihan 18 unit monitor 24 inci inventaris sekolah yang mengalami kegagalan backlight dengan modifikasi constant current LED driver serta penggantian diode Schottky penyearah.
+              </p>
+<div class="pt-2 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">LED Tester 300V</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Oscilloscope Rigol</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">ESD Safe Lab</span>
+</div>
+</div>
+</div>
+<div class="p-6 pt-0 space-y-4">
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-bold flex items-center justify-center font-headline-sm text-xs shrink-0">
+                  RP
+                </div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">Raditya Putra</p>
+<p class="text-xs text-on-surface-variant truncate">TKJ Servis • Angkatan 2024</p>
+</div>
+</div>
+<a class="text-primary hover:text-on-primary-fixed-variant p-1 rounded-lg transition-colors flex items-center" href="#" title="Detail Karya">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+</div>
+<!-- Pagination / Load More Bar -->
+<div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Menampilkan <strong class="text-on-surface">9</strong> dari <strong class="text-on-surface">36</strong> karya terverifikasi dalam portofolio Teaching Factory.
+        </p>
+<div class="flex items-center gap-2">
+<button class="px-4 py-2 rounded-xl bg-surface-container-low text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors disabled:opacity-50" disabled="">
+            Sebelumnya
+          </button>
+<span class="px-3 py-1 font-label-md text-label-md text-primary font-bold">1</span>
+<a class="px-3 py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">2</a>
+<a class="px-3 py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">3</a>
+<a class="px-3 py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">4</a>
+<button class="px-4 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-colors">
+            Selanjutnya
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- VOCATIONAL IMPACT & STUDENT EMPOWERMENT BANNER -->
+<section class="w-full bg-inverse-surface text-inverse-on-surface py-16 px-6 lg:px-12 mt-12">
+<div class="max-w-7xl mx-auto space-y-12">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+<div class="lg:col-span-8 space-y-3">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-inverse-primary/20 text-inverse-primary font-label-sm text-label-sm font-semibold uppercase tracking-wider">
+            Siklus Pembelajaran Berorientasi Mutu
+          </div>
+<h2 class="font-headline-xl text-headline-xl text-inverse-on-surface font-bold tracking-tight">
+            Dari Bangku Sekolah Menuju Portofolio Industri yang Diakui
+          </h2>
+<p class="font-body-lg text-body-lg text-surface-dim max-w-2xl leading-relaxed">
+            Program Teaching Factory SMKS Wira Buana 2 mengintegrasikan kurikulum vokasi dengan standar operasional industri (SOP) mitra kerja untuk melahirkan tenaga ahli muda yang siap kerja dan berdaya saing tinggi.
+          </p>
+</div>
+<div class="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-end">
+<a class="px-6 py-3.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-bold text-center transition-colors shadow-sm flex items-center justify-center gap-2" href="#">
+<span class="material-symbols-outlined text-[20px]">handshake</span>
+            Konsultasikan Kebutuhan Proyek
+          </a>
+<a class="px-6 py-3.5 rounded-xl bg-surface-container-high/20 hover:bg-surface-container-high/30 text-inverse-on-surface font-label-md text-label-md font-semibold text-center transition-colors flex items-center justify-center gap-2" href="#">
+<span class="material-symbols-outlined text-[20px]">download</span>
+            Unduh Brosur Portofolio (PDF)
+          </a>
+</div>
+</div>
+<!-- 3-Pillar Industrial Proof Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+<div class="p-6 rounded-2xl bg-surface-container-highest/10 space-y-4">
+<div class="w-12 h-12 rounded-xl bg-primary/30 flex items-center justify-center text-primary-fixed">
+<span class="material-symbols-outlined text-[28px]">assignment_turned_in</span>
+</div>
+<div class="space-y-2">
+<h3 class="font-headline-sm text-headline-sm text-inverse-on-surface font-bold">100% Proyek Klien Riil (Bukan Dummy)</h3>
+<p class="font-body-sm text-body-sm text-surface-dim leading-relaxed">
+              Siswa tidak sekadar mengerjakan studi kasus teori. Setiap proyek memiliki order form resmi, spesifikasi teknis, deadline kontrak, dan pengujian penerimaan bersama instansi pemesan.
+            </p>
+</div>
+</div>
+<div class="p-6 rounded-2xl bg-surface-container-highest/10 space-y-4">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container/40 flex items-center justify-center text-on-tertiary-container">
+<span class="material-symbols-outlined text-[28px]">verified_user</span>
+</div>
+<div class="space-y-2">
+<h3 class="font-headline-sm text-headline-sm text-inverse-on-surface font-bold">Verifikasi Penguji BNSP &amp; DUDI</h3>
+<p class="font-body-sm text-body-sm text-surface-dim leading-relaxed">
+              Setiap hasil rakitan, jaringan FO, maupun web portal dievaluasi oleh asesor Lembaga Sertifikasi Profesi (LSP) P1 dan perwakilan mitra DUDI untuk menjamin kepatuhan standar industri.
+            </p>
+</div>
+</div>
+<div class="p-6 rounded-2xl bg-surface-container-highest/10 space-y-4">
+<div class="w-12 h-12 rounded-xl bg-secondary/40 flex items-center justify-center text-secondary-fixed">
+<span class="material-symbols-outlined text-[28px]">account_balance_wallet</span>
+</div>
+<div class="space-y-2">
+<h3 class="font-headline-sm text-headline-sm text-inverse-on-surface font-bold">Royalti &amp; Insentif Masuk Rekening Siswa</h3>
+<p class="font-body-sm text-body-sm text-surface-dim leading-relaxed">
+              Menerapkan prinsip kemandirian ekonomi vokasi. Setiap nilai jasa komersial yang dibayarkan oleh klien dialokasikan proporsional sebagai insentif tabungan prestasi siswa pelaksana.
+            </p>
+</div>
+</div>
+</div>
+<!-- Trust Partners / Industrial Advisory Note -->
+<div class="p-6 rounded-2xl bg-surface-container-highest/5 flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary-fixed-dim text-[24px]">corporate_fare</span>
+<span class="font-label-md text-label-md text-inverse-on-surface font-medium">
+            Didukung oleh Jejaring Kemitraan Industri: Telkom Akses, Mikrotik Academy, LSP Telematika &amp; Komunitas Open Source Bogor.
+          </span>
+</div>
+<div class="font-label-sm text-label-sm text-surface-dim">
+          Audit TEFA Terakhir: November 2024
+        </div>
+</div>
+</div>
+</section>
+</div>
+<script>
+  // Simple interactive filter switching for the portfolio showcase
+  document.addEventListener('DOMContentLoaded', function () {
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const projectCards = document.querySelectorAll('.project-card');
+
+    filterButtons.forEach(button => {
+      button.addEventListener('click', function () {
+        // Reset all buttons style
+        filterButtons.forEach(btn => {
+          btn.classList.remove('bg-primary-container', 'text-on-primary', 'font-semibold', 'shadow-sm');
+          btn.classList.add('bg-surface-container-low', 'text-on-surface-variant', 'font-medium');
+        });
+
+        // Activate clicked button
+        this.classList.remove('bg-surface-container-low', 'text-on-surface-variant', 'font-medium');
+        this.classList.add('bg-primary-container', 'text-on-primary', 'font-semibold', 'shadow-sm');
+
+        const selectedCategory = this.getAttribute('data-category');
+
+        projectCards.forEach(card => {
+          const cardCategory = card.getAttribute('data-category');
+          if (selectedCategory === 'all' || cardCategory === selectedCategory) {
+            card.style.display = 'flex';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
+  });
+</script></main><footer class="w-full bg-surface-container-low border-t border-outline-variant/30"><div class="max-w-7xl mx-auto px-6 lg:px-12 py-12"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10"><div class="space-y-4"><div class="flex items-center gap-3"><img alt="Logo Untuk Dunia Technopark" class="h-7 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrCjHMRK0V7MG7NLeeJHBajiqmNtbMm9ETpFdUrrZKcsdTJZrs6IUXVdtdPqcsdaBvoF0M04B3g_OV3trrZmOHZQhvNWrQtREfKV_wujQXIUxS0tTgwIu6Pax72dQN2hPpWllquGsCClXWg_ZRhvwgQhdBDW-EiSoYaPQBj3KRGM--svIL2543GQ3sNwb-6-QU2SxATL96wbZZNBbRrGQJkxLvFc9htF0KXO2JwNp3V2"/><span class="font-headline-sm text-headline-sm text-on-surface font-bold">Untuk Dunia</span></div><p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">Technopark &amp; Teaching Factory SMKS Wira Buana 2 Bogor. Menghubungkan potensi vokasi dan standar industri teknologi digital terdepan melalui produk dan layanan nyata terkurasi.</p></div><div class="space-y-3"><h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Jam Operasional</h4><div class="space-y-2 font-body-sm text-body-sm text-on-surface-variant"><div class="flex items-start gap-2"><span class="material-symbols-outlined text-[18px] text-primary mt-0.5">schedule</span><div><p class="font-label-md text-label-md text-on-surface font-medium">Senin - Jumat</p><p>07.30 - 16.30 WIB</p></div></div><div class="flex items-start gap-2"><span class="material-symbols-outlined text-[18px] text-outline mt-0.5">event_busy</span><div><p class="font-label-md text-label-md text-on-surface font-medium">Sabtu, Minggu &amp; Libur Nasional</p><p>Tutup (Khusus Konsultasi Terjadwal)</p></div></div></div></div><div class="space-y-3"><h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Kontak &amp; Lokasi</h4><div class="space-y-2 font-body-sm text-body-sm text-on-surface-variant"><div class="flex items-start gap-2"><span class="material-symbols-outlined text-[18px] text-primary mt-0.5">location_on</span><p>Kawasan Pendidikan SMKS Wira Buana 2, Bogor, Jawa Barat, Indonesia</p></div><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary">mail</span><p>tefa@smkswirabuana2.sch.id</p></div><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary">call</span><p>+62 (0251) 8000-TEFA</p></div></div></div><div class="space-y-3"><h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Tautan Cepat</h4><ul class="space-y-2 font-body-sm text-body-sm text-on-surface-variant"><li><a class="hover:text-primary transition-colors" data-path="layanan" href="#">Layanan Produksi IT</a></li><li><a class="hover:text-primary transition-colors" data-path="katalog" href="#">Katalog Produk Vokasi</a></li><li><a class="hover:text-primary transition-colors" data-path="karya" href="#">Portofolio &amp; Karya Siswa</a></li><li><a class="hover:text-primary transition-colors" data-path="booking" href="#">Pemesanan &amp; Kerjasama Mitra</a></li></ul></div></div><div class="pt-8 border-t border-outline-variant/30 flex flex-col sm:flex-row items-center justify-between gap-4"><p class="font-body-sm text-body-sm text-on-surface-variant">© 2025 Untuk Dunia Technopark - SMKS Wira Buana 2 Bogor. Hak Cipta Dilindungi Undang-Undang.</p><div class="flex items-center gap-6 font-label-sm text-label-sm text-on-surface-variant"><a class="hover:text-on-surface transition-colors" href="#">Kebijakan Privasi</a><a class="hover:text-on-surface transition-colors" href="#">Syarat Layanan</a><a class="hover:text-on-surface transition-colors" href="#">SLA Industri</a></div></div></div></footer></body></html>

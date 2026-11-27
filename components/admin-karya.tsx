@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/admin-ui";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type KaryaDraft = Pick<KaryaItem, "title" | "summary" | "content" | "coverImage" | "category" | "projectDate" | "status">;
+type KaryaDraft = Pick<KaryaItem, "title" | "summary" | "content" | "coverImage" | "category" | "creatorName" | "creatorClass" | "creatorUnit" | "creatorBatch" | "projectDate" | "status">;
 
 export function AdminKaryaManager() {
   const [items, setItems] = useState<KaryaItem[]>([]);
@@ -179,7 +179,17 @@ export function AdminKaryaManager() {
                 <div className="karya-admin-copy">
                   <strong>{item.title}</strong>
                   <code>/{item.slug}</code>
-                  <span>{item.category}</span>
+                  <div className="karya-admin-meta text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
+                    <span>{item.category}</span>
+                    {item.creatorName && (
+                      <span>
+                        · Siswa: <strong>{item.creatorName}</strong>
+                        {item.creatorClass ? ` (${item.creatorClass})` : ""}
+                        {item.creatorUnit ? ` · Unit: ${item.creatorUnit}` : ""}
+                        {item.creatorBatch ? ` · Angkatan ${item.creatorBatch}` : ""}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <StatusBadge status={item.status === "published" ? "Terbit" : "Draf"} />
                 <div className="karya-admin-actions">
@@ -262,6 +272,10 @@ function KaryaEditor({
       content: String(formData.get("content") ?? "").trim(),
       coverImage: item?.coverImage ?? null,
       category: String(formData.get("category") ?? "").trim(),
+      creatorName: String(formData.get("creatorName") ?? "").trim(),
+      creatorClass: String(formData.get("creatorClass") ?? "").trim(),
+      creatorUnit: String(formData.get("creatorUnit") ?? "").trim(),
+      creatorBatch: String(formData.get("creatorBatch") ?? "").trim(),
       projectDate: projectDate || null,
       status,
     }, imageFile);
@@ -280,6 +294,53 @@ function KaryaEditor({
           <Label className="admin-field"><span>Ringkasan *</span><Textarea name="summary" defaultValue={item?.summary ?? ""} minLength={10} maxLength={320} rows={2} required /></Label>
           <Label className="admin-field"><span>Detail pekerjaan *</span><Textarea name="content" defaultValue={item?.content ?? ""} minLength={20} maxLength={20000} rows={5} required /></Label>
           <Label className="admin-field"><span>Kategori *</span><Input name="category" defaultValue={item?.category ?? ""} maxLength={80} placeholder="Contoh: Perbaikan laptop" required /></Label>
+
+          {/* Data Pembuat Karya */}
+          <div className="karya-image-field rounded-lg border border-border/80 bg-muted/20 p-4 space-y-3">
+            <div className="font-semibold text-xs text-foreground uppercase tracking-wider flex items-center gap-2">
+              <span>Data Siswa Pembuat Karya</span>
+              <small className="text-muted-foreground normal-case">(Nama, Unit, Kelas, Angkatan)</small>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              <Label className="admin-field">
+                <span>Nama Siswa</span>
+                <Input
+                  name="creatorName"
+                  defaultValue={item?.creatorName ?? ""}
+                  maxLength={120}
+                  placeholder="Contoh: Muhammad Rizky"
+                />
+              </Label>
+              <Label className="admin-field">
+                <span>Unit</span>
+                <Input
+                  name="creatorUnit"
+                  defaultValue={item?.creatorUnit ?? ""}
+                  maxLength={100}
+                  placeholder="Contoh: SMK, Unit Produksi, dll."
+                />
+              </Label>
+              <Label className="admin-field">
+                <span>Kelas & Jurusan</span>
+                <Input
+                  name="creatorClass"
+                  defaultValue={item?.creatorClass ?? ""}
+                  maxLength={60}
+                  placeholder="Kelas dan Jurusan (misal: 11RPL)"
+                />
+              </Label>
+              <Label className="admin-field">
+                <span>Angkatan</span>
+                <Input
+                  name="creatorBatch"
+                  defaultValue={item?.creatorBatch ?? ""}
+                  maxLength={40}
+                  placeholder="Contoh: 2028 atau 32"
+                />
+              </Label>
+            </div>
+          </div>
+
           <Label className="admin-field"><span>Tanggal proyek <small>Opsional</small></span><Input name="projectDate" type="date" defaultValue={item?.projectDate ?? ""} /></Label>
           <div className="admin-field"><Label id="karya-status-label">Status publikasi</Label><Select name="status" defaultValue={item?.status ?? "draft"}><SelectTrigger aria-labelledby="karya-status-label"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="draft">Draf</SelectItem><SelectItem value="published">Terbit</SelectItem></SelectContent></Select></div>
           <div className="admin-field karya-image-field">

@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ClipboardList, ExternalLink, Mail, Package, Paperclip, Plus, Search, ShieldCheck, ShoppingBag, Wallet, Wrench, X } from "lucide-react";
-import { formatRupiah, type Booking, type CatalogItem, type CatalogOrder, type ContactMessage, type FinanceLedger } from "@/lib/data";
+import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, Mail, Package, Paperclip, Pencil, Plus, ScanQrCode, Search, ShieldCheck, ShoppingBag, Wallet, Wrench, X } from "lucide-react";
+import type { Booking, CatalogItem, CatalogOrder, ContactMessage, FinanceLedger, FinanceTransaction } from "@/lib/data";
 import { addCatalogItem, addFinanceTransaction, deleteCatalogItem as removeCatalogItem, editBookingStatus, editCatalogItem, editCatalogOrderStatus, fetchAdminLoginHistory, fetchBookings, fetchCatalog, fetchCatalogOrders, fetchContactMessages, fetchFinanceLedger, type AdminLoginHistory } from "@/lib/api";
-import { BookingTable, CatalogEditor, CatalogTable, OrderTable, QuickLinks } from "@/components/admin-widgets";
+import { BookingTable, CatalogEditor, CatalogTable, OrderTable, PrintingTable, QuickLinks } from "@/components/admin-widgets";
 import { AdminScanner } from "@/components/admin-scanner";
 import { AdminKaryaManager } from "@/components/admin-karya";
 import { AdminReports } from "@/components/admin-reports";
+import { EditFinanceDialog } from "@/components/edit-finance-dialog";
 import { AdminServiceReports } from "@/components/admin-service-reports";
 import { AppSidebar, ChartCard, type ChartPoint, DataTable, EmptyState, PageHeader, StatCard, StatusBadge, type AdminView } from "@/components/admin-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -21,6 +22,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 type Period = "Harian" | "Bulanan" | "Tahunan";
 type ChartRange = "Harian" | "Mingguan";
@@ -137,6 +139,22 @@ function TableSkeletonRows({ columns, rows = 4 }: { columns: number; rows?: numb
   );
 }
 
+const viewTitles: Record<AdminView, string> = {
+  dashboard: "Dashboard",
+  catalog: "Katalog",
+  works: "Karya",
+  bookings: "Booking",
+  printing: "Printing",
+  orders: "Pesanan",
+  "booking-reports": "Laporan booking",
+  "order-reports": "Laporan pesanan",
+  finance: "Keuangan",
+  reports: "Laporan",
+  contacts: "Pesan kontak",
+  scanner: "Scan QR",
+  history: "Riwayat login",
+};
+
 export default function AdminPage() {
   const router = useRouter();
   const [view, setView] = useState<AdminView>("dashboard");
@@ -150,6 +168,10 @@ export default function AdminPage() {
   const [bookingStatusFilter, setBookingStatusFilter] = useState<BookingStatusFilter>("Semua");
   const [bookingStartDate, setBookingStartDate] = useState("");
   const [bookingEndDate, setBookingEndDate] = useState("");
+  const [printingSearch, setPrintingSearch] = useState("");
+  const [printingStatusFilter, setPrintingStatusFilter] = useState<BookingStatusFilter>("Semua");
+  const [printingStartDate, setPrintingStartDate] = useState("");
+  const [printingEndDate, setPrintingEndDate] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState<OrderStatusFilter>("Semua");
   const [orderStartDate, setOrderStartDate] = useState("");
@@ -170,6 +192,7 @@ export default function AdminPage() {
   const [financeError, setFinanceError] = useState("");
   const [financeSaving, setFinanceSaving] = useState(false);
   const [financeLoading, setFinanceLoading] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<FinanceTransaction | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setCurrentTime(new Date()), 0);
@@ -198,13 +221,23 @@ export default function AdminPage() {
     return () => window.removeEventListener("admin-auth-expired", handleExpiredSession);
   }, [router]);
 
-  const periodBookings = currentTime ? bookings.filter((booking) => isInPeriod(booking.createdAt, period, currentTime)) : [];
-  const openBookings = bookings.filter((booking) => booking.status !== "Selesai");
+  const generalBookings = bookings.filter((booking) => booking.serviceType !== "printing");
+  const printingBookings = bookings.filter((booking) => booking.serviceType === "printing");
+
+  const periodBookings = currentTime ? generalBookings.filter((booking) => isInPeriod(booking.createdAt, period, currentTime)) : [];
+  const openBookings = generalBookings.filter((booking) => booking.status !== "Selesai" && booking.status !== "Dibatalkan");
+  const openPrintings = printingBookings.filter((booking) => booking.status !== "Selesai" && booking.status !== "Dibatalkan");
   const openOrders = catalogOrders.filter((order) => order.status !== "Selesai" && order.status !== "Dibatalkan");
-  const visibleBookings = bookings.filter((booking) => {
+  const visibleBookings = generalBookings.filter((booking) => {
     const matchesSearch = `${booking.code} ${booking.name} ${booking.phone}`.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = bookingStatusFilter === "Semua" || booking.status === bookingStatusFilter;
     const matchesDate = (!bookingStartDate && !bookingEndDate) || isWithinDateRange(booking.createdAt, bookingStartDate, bookingEndDate);
+    return matchesSearch && matchesStatus && matchesDate;
+  });
+  const visiblePrintings = printingBookings.filter((booking) => {
+    const matchesSearch = `${booking.code} ${booking.name} ${booking.whatsapp || ""} ${booking.phone || ""} ${booking.className || ""} ${booking.major || ""}`.toLowerCase().includes(printingSearch.toLowerCase());
+    const matchesStatus = printingStatusFilter === "Semua" || booking.status === printingStatusFilter;
+    const matchesDate = (!printingStartDate && !printingEndDate) || isWithinDateRange(booking.createdAt, printingStartDate, printingEndDate);
     return matchesSearch && matchesStatus && matchesDate;
   });
   const visibleOrders = catalogOrders.filter((order) => {
@@ -226,10 +259,16 @@ export default function AdminPage() {
   const selectedContact = contactMessages.find((message) => message.id === selectedContactId) ?? null;
   const periodLabel = !currentTime ? "Memuat periode" : period === "Harian" ? "Hari ini" : period === "Bulanan" ? currentTime.toLocaleDateString("id-ID", { month: "long", year: "numeric" }) : String(currentTime.getFullYear());
 
-  async function updateStatus(code: string, status: Booking["status"]) {
+  async function updateStatus(code: string, status: Booking["status"], cancellationReason?: string) {
     try {
-      await editBookingStatus(code, status);
-      setBookings((current) => current.map((booking) => booking.code === code ? { ...booking, status } : booking));
+      await editBookingStatus(code, status, cancellationReason);
+      setBookings((current) =>
+        current.map((booking) =>
+          booking.code === code
+            ? { ...booking, status, ...(cancellationReason ? { cancellationReason } : {}) }
+            : booking
+        )
+      );
     } catch {
       setNotice("Status booking gagal disimpan ke database lokal.");
     }
@@ -289,7 +328,7 @@ export default function AdminPage() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const currentView = new URLSearchParams(window.location.search).get("view");
-      if (["finance", "reports", "works", "bookings", "orders", "booking-reports", "order-reports", "catalog"].includes(currentView ?? "")) setView(currentView as AdminView);
+      if (["finance", "reports", "works", "bookings", "printing", "orders", "booking-reports", "order-reports", "catalog"].includes(currentView ?? "")) setView(currentView as AdminView);
       if (currentView === "finance") void loadFinanceLedger();
     }, 0);
     return () => window.clearTimeout(timer);
@@ -396,9 +435,9 @@ export default function AdminPage() {
     setView(nextView);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      if (["finance", "reports", "works", "booking-reports", "order-reports"].includes(nextView)) {
+      if (["finance", "reports", "works", "booking-reports", "order-reports", "printing"].includes(nextView)) {
         url.searchParams.set("view", nextView);
-      } else if (!["booking-reports", "order-reports"].includes(nextView) && url.searchParams.has("view")) {
+      } else if (!["booking-reports", "order-reports", "printing"].includes(nextView) && url.searchParams.has("view")) {
         for (const key of ["view", "preset", "granularity", "from", "to", "type", "categoryIds"]) url.searchParams.delete(key);
       }
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
@@ -411,25 +450,46 @@ export default function AdminPage() {
 
   return (
     <div className="admin-shell">
-      <AppSidebar view={view} pendingBookings={openBookings.length} pendingOrders={openOrders.length} contactCount={contactMessages.length} onNavigate={navigateToView} onLogout={logout} />
+      <AppSidebar view={view} pendingBookings={openBookings.length} pendingPrintings={openPrintings.length} pendingOrders={openOrders.length} contactCount={contactMessages.length} onNavigate={navigateToView} onLogout={logout} />
       <main id="main-content" className="admin-main">
         <header className="admin-topbar">
-          <div><span className="admin-topbar-overline">Untuk Dunia</span><strong>Administrasi</strong></div>
-          <div className="admin-topbar-greeting" aria-live="polite">
-            <strong>{getAdminGreeting(currentTime ?? new Date())}, Admin</strong>
-            <span>
-              {currentTime
-                ? currentTime.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" })
-                : "Memuat tanggal"}
+          <div className="admin-topbar-left">
+            <span className="admin-topbar-overline">Teaching Factory</span>
+            <ChevronRight size={14} className="admin-topbar-crumb-sep" aria-hidden="true" />
+            <strong className="admin-topbar-current">{viewTitles[view]}</strong>
+          </div>
+          <div className="admin-topbar-right">
+            <span className="admin-topbar-live-badge" title="Operasional TeFa Gedung Aktif">
+              <span className="admin-topbar-live-dot" aria-hidden="true" />
+              TeFa Aktif
             </span>
-            <time dateTime={currentTime?.toISOString()}>
-              {currentTime
-                ? currentTime.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
-                : "--:--:--"}
-            </time>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="admin-topbar-action-qr"
+              onClick={() => navigateToView("scanner")}
+              aria-label="Buka pemindai QR"
+            >
+              <ScanQrCode size={15} />
+              <span>Scan QR</span>
+            </Button>
+            <div className="admin-topbar-greeting" aria-live="polite">
+              <strong>{getAdminGreeting(currentTime ?? new Date())}, Admin</strong>
+              <span>
+                {currentTime
+                  ? currentTime.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" })
+                  : "Memuat tanggal"}
+              </span>
+              <time dateTime={currentTime?.toISOString()}>
+                {currentTime
+                  ? currentTime.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
+                  : "--:--:--"}
+              </time>
+            </div>
           </div>
         </header>
-        <div className="admin-content">
+        <div className={cn("admin-content", view === "printing" && "admin-content-wide")}>
           {loadError && <Alert variant="destructive" className="admin-notice error-notice"><AlertDescription>{loadError}</AlertDescription></Alert>}
           {notice && <Alert className="admin-notice" role="status"><AlertDescription>{notice}</AlertDescription><Button type="button" variant="ghost" size="icon-sm" onClick={() => setNotice("")} aria-label="Tutup notifikasi"><X size={15} /></Button></Alert>}
 
@@ -500,8 +560,17 @@ export default function AdminPage() {
                 <section className="admin-panel full-panel finance-history-panel">
                   <div className="admin-panel-head"><div><h2>Transaksi hari ini</h2><p>{todayFinanceTransactions.length} transaksi tercatat hari ini.</p></div><Button className="admin-text-button" variant="ghost" type="button" onClick={() => void loadFinanceLedger()} disabled={financeLoading}>Muat ulang <Activity size={15} /></Button></div>
                   <DataTable className="admin-table finance-table">
-                    <TableHeader><TableRow><TableHead>Waktu</TableHead><TableHead>Jenis</TableHead><TableHead>Nominal</TableHead><TableHead>Keterangan</TableHead><TableHead>Bukti</TableHead></TableRow></TableHeader>
-                    {financeLoading ? <TableSkeletonRows columns={5} /> : (
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Waktu</TableHead>
+                        <TableHead>Jenis</TableHead>
+                        <TableHead>Nominal</TableHead>
+                        <TableHead>Keterangan</TableHead>
+                        <TableHead>Bukti</TableHead>
+                        <TableHead className="text-right">Aksi</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    {financeLoading ? <TableSkeletonRows columns={6} /> : (
                       <TableBody>
                         {todayFinanceTransactions.map((transaction) => (
                           <TableRow key={transaction.id}>
@@ -510,14 +579,38 @@ export default function AdminPage() {
                             <TableCell className={`finance-amount ${transaction.type}`}>{transaction.type === "income" ? "+" : "−"}{formatFinancialAmount(transaction.amount)}</TableCell>
                             <TableCell className="finance-description">{transaction.description}</TableCell>
                             <TableCell>{transaction.attachment ? <a className="finance-attachment" href={`/api/v1/finance/attachments/${encodeURIComponent(transaction.attachment)}`} download><Paperclip size={13} /> Unduh</a> : <span className="finance-no-attachment">—</span>}</TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setEditingTransaction(transaction)}
+                                aria-label={`Edit transaksi ID-${transaction.id}`}
+                              >
+                                <Pencil size={13} /> Edit
+                              </Button>
+                            </TableCell>
                           </TableRow>
                         ))}
-                        {!todayFinanceTransactions.length && <TableRow><TableCell colSpan={5}><EmptyState icon={<Wallet size={20} />} title="Belum ada transaksi hari ini" description="Transaksi yang dicatat hari ini akan tampil di sini." /></TableCell></TableRow>}
+                        {!todayFinanceTransactions.length && <TableRow><TableCell colSpan={6}><EmptyState icon={<Wallet size={20} />} title="Belum ada transaksi hari ini" description="Transaksi yang dicatat hari ini akan tampil di sini." /></TableCell></TableRow>}
                       </TableBody>
                     )}
                   </DataTable>
                 </section>
               </div>
+
+              <EditFinanceDialog
+                transaction={editingTransaction}
+                open={editingTransaction !== null}
+                onOpenChange={(open) => {
+                  if (!open) setEditingTransaction(null);
+                }}
+                onSuccess={() => {
+                  setNotice("Transaksi keuangan berhasil diperbarui.");
+                  void loadFinanceLedger();
+                  setEditingTransaction(null);
+                }}
+              />
             </>
           )}
 
@@ -537,11 +630,11 @@ export default function AdminPage() {
                   {(search || bookingStartDate || bookingEndDate) && <Button type="button" variant="ghost" size="sm" onClick={() => { setSearch(""); setBookingStartDate(""); setBookingEndDate(""); }}>Hapus filter</Button>}
                 </div>
                 <Tabs value={bookingStatusFilter} onValueChange={(value) => {
-                  if (value === "Semua" || value === "Menunggu" || value === "Dikonfirmasi" || value === "Selesai") setBookingStatusFilter(value);
+                  if (value === "Semua" || value === "Menunggu" || value === "Dikonfirmasi" || value === "Selesai" || value === "Dibatalkan") setBookingStatusFilter(value);
                 }}>
                   <TabsList className="booking-status-tabs" aria-label="Filter status booking">
-                    {(["Menunggu", "Dikonfirmasi", "Selesai", "Semua"] as const).map((status) => {
-                      const count = status === "Semua" ? bookings.length : bookings.filter((booking) => booking.status === status).length;
+                    {(["Menunggu", "Dikonfirmasi", "Selesai", "Dibatalkan", "Semua"] as const).map((status) => {
+                      const count = status === "Semua" ? generalBookings.length : generalBookings.filter((booking) => booking.status === status).length;
                       return (
                         <TabsTrigger key={status} value={status}>
                           {status === "Menunggu" && count > 0 && <span className="booking-tab-dot" aria-hidden="true" />}
@@ -559,6 +652,70 @@ export default function AdminPage() {
                   onBookingChange={updateBookingCustomerInList}
                   isLoading={dashboardLoading}
                   emptyTitle="Tidak ada booking di filter ini"
+                  emptyDescription="Coba ubah kata pencarian, status, atau rentang tanggal."
+                />
+              </section>
+            </>
+          )}
+
+          {view === "printing" && (
+            <>
+              <PageHeader
+                breadcrumb="Printing"
+                title="Antrean printing"
+                description="Kelola pesanan pencetakan dokumen siswa dan kirim langsung ke printer device."
+                actions={
+                  <ButtonLink href="/print/detail/booking" className="button button-dark" variant="default">
+                    <Plus size={16} />Buat printing
+                  </ButtonLink>
+                }
+              />
+              <section className="admin-panel full-panel booking-list-panel">
+                <div className="booking-toolbar">
+                  <label className="admin-search">
+                    <Search size={17} aria-hidden="true" />
+                    <Input aria-label="Cari antrean printing" placeholder="Cari nama, WhatsApp, kelas, jurusan, atau kode..." value={printingSearch} onChange={(event) => setPrintingSearch(event.target.value)} />
+                  </label>
+                  <label className="admin-date-filter">
+                    <span>Dari</span>
+                    <Input type="date" aria-label="Tanggal mulai printing" value={printingStartDate} onChange={(event) => setPrintingStartDate(event.target.value)} />
+                  </label>
+                  <label className="admin-date-filter">
+                    <span>Sampai</span>
+                    <Input type="date" aria-label="Tanggal akhir printing" value={printingEndDate} onChange={(event) => setPrintingEndDate(event.target.value)} />
+                  </label>
+                  {(printingSearch || printingStartDate || printingEndDate || printingStatusFilter !== "Semua") && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => { setPrintingSearch(""); setPrintingStartDate(""); setPrintingEndDate(""); setPrintingStatusFilter("Semua"); }}>
+                      Hapus filter
+                    </Button>
+                  )}
+                </div>
+                <Tabs value={printingStatusFilter} onValueChange={(value) => {
+                  if (value === "Semua" || value === "Menunggu" || value === "Dikonfirmasi" || value === "Siap diambil" || value === "Selesai" || value === "Dibatalkan") setPrintingStatusFilter(value);
+                }}>
+                  <TabsList className="booking-status-tabs" aria-label="Filter status printing">
+                    {(["Menunggu", "Dikonfirmasi", "Siap diambil", "Selesai", "Dibatalkan", "Semua"] as const).map((status) => {
+                      const count = status === "Semua" ? printingBookings.length : printingBookings.filter((booking) => booking.status === status).length;
+                      return (
+                        <TabsTrigger key={status} value={status}>
+                          {status === "Menunggu" && count > 0 && <span className="booking-tab-dot" aria-hidden="true" />}
+                          <span className="booking-tab-label">{status}</span>
+                          <span className="booking-tab-count">{count}</span>
+                        </TabsTrigger>
+                      );
+                    })}
+                  </TabsList>
+                </Tabs>
+                <div className="booking-results-heading">
+                  <strong>{visiblePrintings.length} antrean printing</strong>
+                  <span>Perbarui status proses dan cetak berkas langsung ke device.</span>
+                </div>
+                <PrintingTable
+                  bookings={visiblePrintings}
+                  onStatusChange={updateStatus}
+                  onBookingChange={updateBookingCustomerInList}
+                  isLoading={dashboardLoading}
+                  emptyTitle="Tidak ada antrean printing di filter ini"
                   emptyDescription="Coba ubah kata pencarian, status, atau rentang tanggal."
                 />
               </section>

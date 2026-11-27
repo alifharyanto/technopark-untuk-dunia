@@ -11,6 +11,7 @@ import {
   Download,
   FileSpreadsheet,
   LoaderCircle,
+  Pencil,
   RotateCcw,
   Wallet,
 } from "lucide-react";
@@ -26,7 +27,8 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PageHeader } from "@/components/admin-ui";
+import { EmptyState, PageHeader, StatusBadge } from "@/components/admin-ui";
+import { EditFinanceDialog } from "@/components/edit-finance-dialog";
 import {
   Dialog,
   DialogContent,
@@ -36,7 +38,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/admin-ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   addCalendarDays,
@@ -496,6 +497,7 @@ function ExpandedTransactions({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<ReportTransaction | null>(null);
 
   const loadPage = useCallback(async (page: number, append: boolean, signal?: AbortSignal) => {
     const query = getApiSearch({ ...filters, from, to }, page, 20);
@@ -547,24 +549,77 @@ function ExpandedTransactions({
         <>
           <div className="report-expanded-scroll">
             <table>
-              <thead><tr><th>Tanggal</th><th>ID</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th><th>Lampiran</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>ID</th>
+                  <th>Jenis</th>
+                  <th>Kategori</th>
+                  <th>Keterangan</th>
+                  <th>Nominal</th>
+                  <th>Lampiran</th>
+                  <th className="text-right">Aksi</th>
+                </tr>
+              </thead>
               <tbody>
                 {payload.transactions.map((transaction) => (
                   <tr key={transaction.id}>
                     <td>{formatDateTime(transaction.createdAt)}</td>
                     <td><code>ID-{transaction.id}</code></td>
+                    <td><StatusBadge status={transaction.type === "income" ? "Pemasukan" : "Pengeluaran"} /></td>
                     <td>Belum dikategorikan</td>
                     <td>{transaction.description}</td>
-                    <td className={`report-money ${transaction.type}`}>{formatCurrency(transaction.amount)}</td>
+                    <td className={`report-money ${transaction.type}`}>
+                      {transaction.type === "income" ? "+" : "−"}{formatCurrency(transaction.amount)}
+                    </td>
                     <td>{transaction.attachment
                       ? <a href={`/api/v1/finance/attachments/${encodeURIComponent(transaction.attachment)}`} target="_blank" rel="noreferrer">Buka bukti</a>
                       : "—"}</td>
+                    <td className="text-right">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditingTransaction(transaction)}
+                        aria-label={`Edit transaksi ID-${transaction.id}`}
+                      >
+                        <Pencil size={13} /> Edit
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           {payload.hasMore && <Button type="button" variant="outline" size="sm" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore && <LoaderCircle size={15} className="report-spinner" />}Muat transaksi berikutnya</Button>}
+
+          <EditFinanceDialog
+            transaction={editingTransaction}
+            open={editingTransaction !== null}
+            onOpenChange={(open) => {
+              if (!open) setEditingTransaction(null);
+            }}
+            onSuccess={(updated) => {
+              setPayload((current) => {
+                if (!current) return current;
+                return {
+                  ...current,
+                  transactions: current.transactions.map((t) =>
+                    String(t.id) === String(updated.id)
+                      ? {
+                          ...t,
+                          type: updated.type,
+                          amount: String(updated.amount),
+                          description: updated.description,
+                          attachment: updated.attachment,
+                        }
+                      : t
+                  ),
+                };
+              });
+              setEditingTransaction(null);
+            }}
+          />
         </>
       ) : (
         <p className="report-muted">Tidak ada transaksi pada periode ini.</p>

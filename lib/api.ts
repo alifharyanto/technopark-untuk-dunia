@@ -70,12 +70,26 @@ export const uploadPrintingFiles = async (files: File[]) => {
   files.forEach((file) => form.append("files", file));
   return request<{ files: { name: string; url: string }[] }>("/api/v1/printing-files", { method: "POST", body: form });
 };
-export const addPrintingBooking = (input: { name: string; className: string; major: string; whatsapp: string; printDescription: string; printSheets: number; files: string[] }) =>
+export const addPrintingBooking = (input: {
+  name: string;
+  className: string;
+  major: string;
+  whatsapp: string;
+  printDescription: string;
+  printSheets: number;
+  colorMode?: string;
+  printUnitPrice?: number;
+  printTotalPrice?: number;
+  files: string[];
+}) =>
   request<Booking>("/api/v1/printing", { method: "POST", body: JSON.stringify(input) });
 export const fetchPublicPrintingBooking = (code: string) =>
   request<Booking>(`/api/v1/public/printing/${encodeURIComponent(code)}`);
-export const editBookingStatus = (code: string, status: Booking["status"]) =>
-  request<{ success: true }>(`/api/v1/bookings/${encodeURIComponent(code)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+export const editBookingStatus = (code: string, status: Booking["status"], cancellationReason?: string) =>
+  request<{ success: true }>(`/api/v1/bookings/${encodeURIComponent(code)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, cancellationReason }),
+  });
 export const editBookingCustomer = (code: string, customer: BookingCustomerDetails) =>
   request<Booking>(`/api/v1/bookings/${encodeURIComponent(code)}`, { method: "PUT", body: JSON.stringify(customer) });
 
@@ -88,3 +102,5 @@ export const fetchContactMessages = () => request<ContactMessage[]>("/api/v1/con
 export const fetchFinanceLedger = () => request<FinanceLedger>("/api/v1/finance");
 export const addFinanceTransaction = (transaction: FormData) =>
   request<FinanceTransaction>("/api/v1/finance", { method: "POST", body: transaction });
+export const editFinanceTransaction = (transaction: FormData) =>
+  request<FinanceTransaction>("/api/v1/finance", { method: "PUT", body: transaction });

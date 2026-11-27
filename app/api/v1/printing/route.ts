@@ -12,6 +12,8 @@ export async function POST(request: Request) {
   const whatsapp = typeof value.whatsapp === "string" ? value.whatsapp.trim() : "";
   const printDescription = typeof value.printDescription === "string" ? value.printDescription.trim() : "";
   const sheets = Number(value.printSheets);
+  const rawColorMode = typeof value.colorMode === "string" ? value.colorMode.trim() : "Berwarna";
+  const colorMode = rawColorMode === "Tidak Berwarna" ? "Tidak Berwarna" : rawColorMode === "Campuran" ? "Campuran" : "Berwarna";
   const media = Array.isArray(value.files)
     ? value.files.filter((file): file is string => typeof file === "string" && /^\/uploads\/printing\/[0-9a-f-]{36}\.(jpg|jpeg|png|pdf|docx|xlsx)$/i.test(file))
     : [];
@@ -21,14 +23,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Lengkapi nama, kelas, jurusan, jumlah lembar, dan file printing." }, { status: 400 });
   }
   const code = `UD-${new Date().toISOString().slice(2, 10).replaceAll("-", "")}-${crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
-  const unitPrice = 2000;
+  
+  const clientTotalPrice = Number(value.printTotalPrice);
+  const defaultUnitPrice = colorMode === "Tidak Berwarna" ? 1000 : 2000;
+  const totalPrice = Number.isSafeInteger(clientTotalPrice) && clientTotalPrice > 0
+    ? clientTotalPrice
+    : sheets * defaultUnitPrice;
+  const unitPrice = sheets > 0 ? Math.round(totalPrice / sheets) : defaultUnitPrice;
+
   const booking: Booking = {
     code,
     name,
     phone: whatsapp,
     email: "",
     address: `Kelas ${className} - ${major}`,
-    problem: `Printing ${sheets} lembar. Jurusan ${major}.`,
+    problem: `Printing ${sheets} lembar (${colorMode}). Jurusan ${major}.`,
     mode: "workshop",
     media,
     createdAt: new Date().toISOString(),
@@ -38,7 +47,8 @@ export async function POST(request: Request) {
     major,
     printSheets: sheets,
     printUnitPrice: unitPrice,
-    printTotalPrice: sheets * unitPrice,
+    printTotalPrice: totalPrice,
+    colorMode,
     whatsapp,
     printDescription,
   };

@@ -14,6 +14,7 @@ export async function GET(_request: Request, context: RouteContext) {
       mode: booking.mode,
       createdAt: booking.createdAt,
       status: booking.status,
+      cancellationReason: booking.cancellationReason || "",
     });
   } catch (error) {
     console.error("Ringkasan booking gagal dimuat.", error);

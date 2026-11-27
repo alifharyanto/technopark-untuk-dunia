@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, CalendarDays, Check, MapPin, Store } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, MapPin, RefreshCw, Store } from "lucide-react";
 import { Footer, Header } from "@/components/site";
 import { CopyButton, DownloadQrButton } from "@/components/qr-actions";
 import { StatusBadge } from "@/components/public-ui";
 import { fetchPublicBooking, type BookingReceipt } from "@/lib/api";
 import { ButtonLink } from "@/components/ui/button-link";
+import { Button } from "@/components/ui/button";
+import { Stepper } from "@/components/ui/stepper";
 
 export default function BookingDetailPage() {
   return (
@@ -37,6 +39,7 @@ function BookingDetailContent() {
   const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "");
   const [booking, setBooking] = useState<BookingReceipt | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     fetchPublicBooking(code)
@@ -81,6 +84,11 @@ function BookingDetailContent() {
                   <div><span>Waktu dibuat</span><strong><CalendarDays size={15} />{new Date(booking.createdAt).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })}</strong></div>
                 </div>
                 <div className="ticket-privacy"><Check size={15} />Simpan kode ini. Detail lengkap booking hanya dapat dilihat staf setelah login admin.</div>
+                <section className="booking-progress" aria-label="Tahapan status booking">
+                  <div className="booking-progress-heading"><h2>Status permintaan</h2><Button type="button" variant="outline" size="sm" disabled={refreshing} onClick={async () => { setRefreshing(true); setLoadError(""); try { setBooking(await fetchPublicBooking(code)); } catch (reason) { setLoadError(reason instanceof Error ? reason.message : "Status booking gagal diperbarui."); } finally { setRefreshing(false); } }}><RefreshCw size={14} />{refreshing ? "Memuat..." : "Perbarui status"}</Button></div>
+                  {loadError && <p className="booking-refresh-error" role="alert">{loadError}</p>}
+                  <Stepper label="Tahapan status booking" currentStep={booking.status === "Selesai" ? 3 : booking.status === "Dikonfirmasi" ? 2 : 1} steps={[{ label: "Permintaan diterima" }, { label: "Jadwal dikonfirmasi" }, { label: "Layanan selesai" }]} />
+                </section>
               </div>
               <div className="ticket-qr">
                 <div className="qr-box">

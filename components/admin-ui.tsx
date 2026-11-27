@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import {
   Activity,
@@ -8,13 +9,13 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
-  Cpu,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
   Mail,
   Menu,
   Package,
+  Printer,
   ShoppingBag,
   ScanQrCode,
   Wallet,
@@ -36,14 +37,17 @@ import { Badge } from "@/components/ui/badge";
 import { Table } from "@/components/ui/table";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
-export type AdminView = "dashboard" | "finance" | "reports" | "bookings" | "orders" | "booking-reports" | "order-reports" | "catalog" | "works" | "contacts" | "scanner" | "history";
+export type AdminView = "dashboard" | "finance" | "reports" | "bookings" | "printing" | "orders" | "booking-reports" | "order-reports" | "catalog" | "works" | "contacts" | "scanner" | "history";
 export type ChartPoint = {
   label: string;
   bookings?: number;
   highlight?: boolean;
 };
 
-const navigationGroups: { label: string; items: { view: AdminView; label: string; icon: typeof LayoutDashboard }[] }[] = [
+const navigationGroups: {
+  label: string;
+  items: { view: AdminView; label: string; icon: typeof LayoutDashboard; isSub?: boolean }[];
+}[] = [
   {
     label: "Utama",
     items: [
@@ -56,16 +60,17 @@ const navigationGroups: { label: string; items: { view: AdminView; label: string
     label: "Service",
     items: [
       { view: "bookings", label: "Booking", icon: ClipboardList },
+      { view: "printing", label: "Printing", icon: Printer },
       { view: "orders", label: "Pesanan", icon: ShoppingBag },
-      { view: "booking-reports", label: "Laporan booking", icon: FileSpreadsheet },
-      { view: "order-reports", label: "Laporan pesanan", icon: FileSpreadsheet },
+      { view: "booking-reports", label: "Laporan booking", icon: FileSpreadsheet, isSub: true },
+      { view: "order-reports", label: "Laporan pesanan", icon: FileSpreadsheet, isSub: true },
     ],
   },
   {
     label: "Keuangan",
     items: [
       { view: "finance", label: "Keuangan", icon: Wallet },
-      { view: "reports", label: "Laporan", icon: FileSpreadsheet },
+      { view: "reports", label: "Laporan", icon: FileSpreadsheet, isSub: true },
     ],
   },
   { label: "Komunikasi", items: [{ view: "contacts", label: "Pesan kontak", icon: Mail }] },
@@ -76,6 +81,7 @@ const navigationGroups: { label: string; items: { view: AdminView; label: string
 type AppSidebarProps = {
   view: AdminView;
   pendingBookings: number;
+  pendingPrintings?: number;
   pendingOrders: number;
   contactCount: number;
   onNavigate: (view: AdminView) => void;
@@ -85,6 +91,7 @@ type AppSidebarProps = {
 function SidebarNavigation({
   view,
   pendingBookings,
+  pendingPrintings,
   pendingOrders,
   contactCount,
   onNavigate,
@@ -93,29 +100,29 @@ function SidebarNavigation({
   return (
     <>
       <Link className="brand admin-brand" href="/" aria-label="Untuk Dunia">
-        {/* <span className="brand-mark"><Cpu size={18} /></span> */}
-        {/* <span>UNTUK<span className="brand-light">DUNIA</span></span> */}
-        <img src="/logo/untuk-dunia.png" alt="Untuk Dunia" width={120} height={120} />
+        <Image src="/assets/logo/untuk-dunia.png" alt="Untuk Dunia" width={120} height={48} className="admin-brand-logo" priority />
       </Link>
       <div className="workspace-label">WORKSPACE<span>ADMINISTRATOR</span></div>
       <nav className="admin-nav" aria-label="Navigasi dashboard">
         {navigationGroups.map((group) => (
           <div className="admin-nav-group" key={group.label}>
             <h2>{group.label}</h2>
-            {group.items.map(({ view: itemView, label, icon: Icon }) => {
+            {group.items.map(({ view: itemView, label, icon: Icon, isSub }) => {
               const count = itemView === "bookings"
                 ? pendingBookings
-                : itemView === "orders"
-                  ? pendingOrders
-                  : itemView === "contacts"
-                    ? contactCount
-                    : undefined;
+                : itemView === "printing"
+                  ? pendingPrintings
+                  : itemView === "orders"
+                    ? pendingOrders
+                    : itemView === "contacts"
+                      ? contactCount
+                      : undefined;
               return (
                 <Button
                   type="button"
                   variant="ghost"
                   key={itemView}
-                  className={`admin-nav-item${itemView === "reports" ? " subitem" : ""}${view === itemView ? " selected" : ""}`}
+                  className={`admin-nav-item${isSub ? " subitem" : ""}${view === itemView ? " selected" : ""}`}
                   aria-current={view === itemView ? "page" : undefined}
                   onClick={() => {
                     onNavigate(itemView);
@@ -252,9 +259,11 @@ export function StatusBadge({ status }: { status: string }) {
     ? "success"
     : normalized.includes("gagal") || normalized.includes("batal") || normalized.includes("pengeluaran")
       ? "danger"
-      : normalized.includes("konfirmasi")
-        ? "info"
-        : "warning";
+      : normalized.includes("siap")
+        ? "accent"
+        : normalized.includes("konfirmasi")
+          ? "info"
+          : "warning";
   return (
     <Badge variant="outline" className={`admin-status-badge ${tone}`}>
       <span className="admin-status-dot" aria-hidden="true" />

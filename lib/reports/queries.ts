@@ -245,7 +245,7 @@ function mapTransaction(row: TransactionRow): ReportTransaction {
 
 async function getTransactionCount(params: ReportParams) {
   const bounds = buildWhere(params, params.from, params.to);
-  const [rows] = await (await getDatabasePool()).execute<RowDataPacket[]>(
+  const [rows] = await (await getDatabasePool()).query<RowDataPacket[]>(
     `SELECT COUNT(*) AS total FROM finance_transactions WHERE ${bounds.sql}`,
     bounds.values,
   );
@@ -254,14 +254,16 @@ async function getTransactionCount(params: ReportParams) {
 
 export async function getReportTransactions(params: ReportParams) {
   const bounds = buildWhere(params, params.from, params.to);
-  const offset = (params.page - 1) * params.pageSize;
-  const [rows] = await (await getDatabasePool()).execute<TransactionRow[]>(
+  const safePageSize = Math.max(1, Math.min(100, Math.floor(Number(params.pageSize) || 20)));
+  const offset = Math.max(0, Math.floor((Number(params.page) - 1) * safePageSize));
+  const pool = await getDatabasePool();
+  const [rows] = await pool.query<TransactionRow[]>(
     `SELECT id, type, amount, description, attachment, created_at AS createdAt
      FROM finance_transactions
      WHERE ${bounds.sql}
      ORDER BY created_at DESC, id DESC
-     LIMIT ? OFFSET ?`,
-    [...bounds.values, params.pageSize, offset],
+     LIMIT ${safePageSize} OFFSET ${offset}`,
+    bounds.values,
   );
   const total = await getTransactionCount(params);
   return {
@@ -275,13 +277,15 @@ export async function getReportTransactions(params: ReportParams) {
 
 export async function getReportTransactionBatch(params: ReportParams, afterId: string, maxId: string, batchSize = 1000) {
   const bounds = buildWhere(params, params.from, params.to);
-  const [rows] = await (await getDatabasePool()).execute<TransactionRow[]>(
+  const safeBatchSize = Math.max(1, Math.min(5000, Math.floor(Number(batchSize) || 1000)));
+  const pool = await getDatabasePool();
+  const [rows] = await pool.query<TransactionRow[]>(
     `SELECT id, type, amount, description, attachment, created_at AS createdAt
      FROM finance_transactions
      WHERE ${bounds.sql} AND id > ? AND id <= ?
      ORDER BY id
-     LIMIT ?`,
-    [...bounds.values, afterId, maxId, batchSize],
+     LIMIT ${safeBatchSize}`,
+    [...bounds.values, afterId, maxId],
   );
   return rows.map(mapTransaction);
 }

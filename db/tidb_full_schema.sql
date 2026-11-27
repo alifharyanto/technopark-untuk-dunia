@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   mode ENUM('workshop', 'visit') NOT NULL,
   media JSON NOT NULL,
   created_at DATETIME(3) NOT NULL,
-  status ENUM('Menunggu', 'Dikonfirmasi', 'Selesai') NOT NULL DEFAULT 'Menunggu',
+  status ENUM('Menunggu', 'Dikonfirmasi', 'Siap diambil', 'Selesai', 'Dibatalkan') NOT NULL DEFAULT 'Menunggu',
   service_type ENUM('general', 'printing') NOT NULL DEFAULT 'general',
   class_name VARCHAR(100) NOT NULL DEFAULT '',
   major VARCHAR(100) NOT NULL DEFAULT '',
@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   print_sheets INT UNSIGNED NOT NULL DEFAULT 0,
   print_unit_price BIGINT UNSIGNED NOT NULL DEFAULT 2000,
   print_total_price BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  color_mode VARCHAR(50) NOT NULL DEFAULT 'Berwarna',
+  cancellation_reason VARCHAR(500) NOT NULL DEFAULT '',
   INDEX idx_bookings_created_at (created_at),
   INDEX idx_bookings_status (status),
   INDEX idx_bookings_service_type_created_at (service_type, created_at)
@@ -96,6 +98,10 @@ CREATE TABLE IF NOT EXISTS karya (
   content TEXT NOT NULL,
   cover_image VARCHAR(2048) NULL,
   category VARCHAR(80) NOT NULL,
+  creator_name VARCHAR(120) NOT NULL DEFAULT '',
+  creator_class VARCHAR(60) NOT NULL DEFAULT '',
+  creator_unit VARCHAR(100) NOT NULL DEFAULT '',
+  creator_batch VARCHAR(40) NOT NULL DEFAULT '',
   project_date DATE NULL,
   status ENUM('draft', 'published') NOT NULL DEFAULT 'draft',
   display_order INT NOT NULL DEFAULT 0,
@@ -181,5 +187,6 @@ INSERT INTO schema_migrations (version) VALUES
   ('008_catalog_order_request_metadata.sql'),
   ('009_printing_bookings.sql'),
   ('010_printing_contact_details.sql'),
+  ('011_printing_status_and_cancellation.sql'),
   ('tidb_full_schema.sql')
 ON DUPLICATE KEY UPDATE applied_at = CURRENT_TIMESTAMP;

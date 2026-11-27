@@ -15,6 +15,10 @@ type KaryaInput = {
   content: string;
   coverImage: string | null;
   category: string;
+  creatorName: string;
+  creatorClass: string;
+  creatorUnit: string;
+  creatorBatch: string;
   projectDate: string | null;
   status: KaryaItem["status"];
 };
@@ -32,6 +36,10 @@ function readKaryaInput(value: unknown): KaryaInput {
   const summary = typeof input.summary === "string" ? input.summary.trim() : "";
   const content = typeof input.content === "string" ? input.content.trim() : "";
   const category = typeof input.category === "string" ? input.category.trim() : "";
+  const creatorName = typeof input.creatorName === "string" ? input.creatorName.trim() : "";
+  const creatorClass = typeof input.creatorClass === "string" ? input.creatorClass.trim() : "";
+  const creatorUnit = typeof input.creatorUnit === "string" ? input.creatorUnit.trim() : "";
+  const creatorBatch = typeof input.creatorBatch === "string" ? input.creatorBatch.trim() : "";
   const coverImage = input.coverImage === null || typeof input.coverImage === "string" ? input.coverImage : undefined;
   const projectDate = input.projectDate === null || typeof input.projectDate === "string" ? input.projectDate : undefined;
   const status = input.status;
@@ -41,6 +49,10 @@ function readKaryaInput(value: unknown): KaryaInput {
   if (summary.length < 10 || summary.length > 320) throw new Error("Ringkasan karya harus terdiri dari 10–320 karakter.");
   if (content.length < 20 || content.length > 20000) throw new Error("Konten karya harus terdiri dari 20–20.000 karakter.");
   if (!category || category.length > 80) throw new Error("Kategori karya wajib diisi (maksimal 80 karakter).");
+  if (creatorName.length > 120) throw new Error("Nama pembuat karya maksimal 120 karakter.");
+  if (creatorClass.length > 60) throw new Error("Kelas pembuat karya maksimal 60 karakter.");
+  if (creatorUnit.length > 100) throw new Error("Unit pembuat karya maksimal 100 karakter.");
+  if (creatorBatch.length > 40) throw new Error("Angkatan pembuat karya maksimal 40 karakter.");
   if (coverImage === undefined || (coverImage !== null && !/^\/uploads\/karya\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(coverImage))) {
     throw new Error("Pilih gambar cover karya yang valid.");
   }
@@ -59,6 +71,10 @@ function readKaryaInput(value: unknown): KaryaInput {
     content,
     coverImage,
     category,
+    creatorName,
+    creatorClass,
+    creatorUnit,
+    creatorBatch,
     projectDate,
     status,
   };

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Store } from "lucide-react";
 import { fetchBooking } from "@/lib/api";
-import type { Booking } from "@/lib/data";
+import { getBookingFileColorMode, type Booking } from "@/lib/data";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/admin-ui";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,32 +41,64 @@ export function AdminBookingDetail({ bookingCode }: { bookingCode: string }) {
         </section>
       ) : (
         <>
-          <PageHeader breadcrumb="Booking" title={booking.name} description={<>Kode booking <code className="admin-mono-value">{booking.code}</code></>} actions={<StatusBadge status={booking.status} />} />
+          <PageHeader
+            breadcrumb={booking.serviceType === "printing" ? "Printing" : "Booking"}
+            title={booking.name}
+            description={<>Kode {booking.serviceType === "printing" ? "printing" : "booking"} <code className="admin-mono-value">{booking.code}</code></>}
+            actions={
+              <div className="admin-header-actions-group">
+                <StatusBadge status={booking.status} />
+              </div>
+            }
+          />
           <section className="admin-panel admin-detail-panel">
-            <div className="admin-panel-head"><div><span className="admin-kicker">INFORMASI PELANGGAN</span><h2>Detail permintaan service</h2></div></div>
+            {booking.status === "Dibatalkan" && (
+              <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+                <p className="font-bold text-sm sm:text-base mb-1">Pesanan Dibatalkan</p>
+                <p className="text-sm">
+                  <span className="font-semibold">Alasan pembatalan:</span>{" "}
+                  {booking.cancellationReason || "Tidak ada alasan spesifik"}
+                </p>
+              </div>
+            )}
+            <div className="admin-panel-head"><div><span className="admin-kicker">INFORMASI PELANGGAN</span><h2>{booking.serviceType === "printing" ? "Detail pesanan printing" : "Detail permintaan service"}</h2></div></div>
             <div className="staff-details-grid">
               {booking.serviceType === "printing" ? (
                 <>
                   <div><span>KELAS</span><strong>{booking.className || "-"}</strong></div>
                   <div><span>JURUSAN</span><strong>{booking.major || "-"}</strong></div>
                   <div><span>NOMOR WHATSAPP</span><strong>{booking.whatsapp || "-"}</strong></div>
+                  <div><span>JENIS WARNA</span><strong>{booking.colorMode || "Berwarna"}</strong></div>
                   <div><span>DESKRIPSI TAMBAHAN</span><strong>{booking.printDescription || "Tidak ada"}</strong></div>
                   <div><span>JUMLAH PRINT</span><strong>{booking.printSheets ?? 0} lembar</strong></div>
                   <div><span>TOTAL HARGA</span><strong>{new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(booking.printTotalPrice ?? 0)}</strong></div>
-                  <div className="staff-attachments">
-                    <span>FILE PRINTING</span>
-                    <div className="printing-admin-files">
-                      {booking.media.map((source, index) => {
-                        const isImage = /\.(jpg|jpeg|png)$/i.test(source);
-                        return (
-                          <div className="printing-admin-file" key={source}>
-                            {isImage ? <a href={source} target="_blank" rel="noreferrer"><img src={source} alt={`Preview file printing ${index + 1}`} /></a> : <a href={source} target="_blank" rel="noreferrer" className="printing-file-placeholder">File {index + 1}</a>}
-                            <a href={source} download>Unduh file {index + 1}</a>
-                          </div>
-                        );
-                      })}
+                  {booking.media.length > 0 && (
+                    <div className="staff-attachments">
+                      <span>FILE PRINTING</span>
+                      <div className="printing-admin-files">
+                        {booking.media.map((source, index) => {
+                          const isImage = /\.(jpg|jpeg|png|webp)$/i.test(source);
+                          const fileColorMode = getBookingFileColorMode(booking, index);
+                          return (
+                            <div className="printing-admin-file" key={source}>
+                              <h6 className="printing-admin-file-heading">
+                                <span>File {index + 1}</span>
+                                <span>·</span>
+                                <span className={fileColorMode === "Tidak Berwarna" ? "text-slate-500 font-medium" : "text-blue-600 font-medium"}>
+                                  {fileColorMode}
+                                </span>
+                              </h6>
+                              {isImage ? (
+                                <Image src={source} alt={`Preview file printing ${index + 1}`} width={240} height={180} sizes="240px" />
+                              ) : (
+                                <div className="printing-file-placeholder">File {index + 1}</div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </>
               ) : (
                 <>

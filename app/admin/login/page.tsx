@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { Cpu, LockKeyhole } from "lucide-react";
+import { LockKeyhole, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,17 +45,14 @@ export default function AdminLoginPage() {
   return (
     <main id="main-content" className="admin-login-page">
       <Card className="admin-login-card">
-        <Link className="brand admin-login-brand" href="/"><span className="brand-mark"><Cpu size={18} /></span><span>UNTUK<span className="brand-light">DUNIA</span></span></Link>
-        <span className="admin-kicker">AREA TERBATAS</span>
+        <Link className="brand admin-login-brand" href="/"><Image src="/assets/logo/untuk-dunia.png" alt="Untuk Dunia" width={132} height={54} priority /></Link>
         <h1>Login administrator</h1>
-        <p>Masuk untuk mengelola booking, katalog, dan aktivitas layanan.</p>
         <form onSubmit={submit}>
           <Label className="admin-field"><span>Username</span><Input name="username" autoComplete="username" required maxLength={100} /></Label>
           <Label className="admin-field"><span>Password</span><Input name="password" type="password" autoComplete="current-password" required /></Label>
           {error && <Alert variant="destructive" className="login-error"><AlertDescription>{error}</AlertDescription></Alert>}
           <Button className="button button-blue" type="submit" disabled={submitting}><LockKeyhole size={15} />{submitting ? "Memverifikasi..." : "Masuk ke dashboard"}</Button>
         </form>
-        <Link className="admin-login-back" href="/">Kembali ke website</Link>
       </Card>
     </main>
   );

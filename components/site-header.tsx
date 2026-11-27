@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -49,7 +49,7 @@ export function MobileNav({ pathname }: { pathname: string }) {
               </Link>
             ))}
             <ButtonLink href="/booking" className="mobile-nav-booking" onClick={() => setOpen(false)}>
-              Booking Service <ArrowUpRight size={16} />
+              Pesan / Booking <ArrowRight size={16} />
             </ButtonLink>
           </nav>
         </SheetContent>
@@ -72,7 +72,7 @@ export function SiteHeader({ pathname = "" }: { pathname?: string }) {
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
       <div className="site-header-inner">
         <Link href="/" className="site-brand" aria-label="Untuk Dunia, Beranda">
-          <Image src="/logo/untuk-dunia.png" alt="Untuk Dunia" className="header-logo" width={140} height={56} priority />
+          <Image src="/assets/logo/untuk-dunia.png" alt="" className="header-logo" width={140} height={56} priority />
         </Link>
         <nav className="main-nav" aria-label="Navigasi utama">
           {navigation.map(({ href, label }) => {
@@ -85,7 +85,7 @@ export function SiteHeader({ pathname = "" }: { pathname?: string }) {
           })}
         </nav>
         <ButtonLink href="/booking" className="header-cta">
-          Booking Service <ArrowUpRight size={16} />
+          Pesan / Booking <ArrowRight size={16} />
         </ButtonLink>
         <MobileNav pathname={pathname} />
       </div>

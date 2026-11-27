@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"secondary":"#855300","surface-container":"#e9edff","error":"#ba1a1a","on-primary-fixed":"#00174b","tertiary-fixed-dim":"#4edea3","on-surface-variant":"#434655","surface-tint":"#0053db","on-secondary-container":"#684000","error-container":"#ffdad6","surface":"#f9f9ff","on-tertiary":"#ffffff","inverse-primary":"#b4c5ff","tertiary-container":"#007d55","on-tertiary-container":"#bdffdb","primary-fixed":"#dbe1ff","surface-container-low":"#f1f3ff","on-primary":"#ffffff","surface-bright":"#f9f9ff","primary-container":"#2563eb","secondary-container":"#fea619","surface-container-highest":"#dce2f6","inverse-surface":"#2a3040","primary":"#004ac6","tertiary":"#006242","on-tertiary-fixed":"#002113","outline":"#737686","secondary-fixed-dim":"#ffb95f","on-secondary-fixed-variant":"#653e00","surface-container-lowest":"#ffffff","background":"#f9f9ff","surface-variant":"#dce2f6","tertiary-fixed":"#6ffbbe","on-error-container":"#93000a","on-background":"#151b2a","surface-dim":"#d3daee","on-secondary":"#ffffff","on-tertiary-fixed-variant":"#005236","on-surface":"#151b2a","outline-variant":"#c3c6d7","on-primary-container":"#eeefff","on-error":"#ffffff","on-secondary-fixed":"#2a1700","secondary-fixed":"#ffddb8","primary-fixed-dim":"#b4c5ff","surface-container-high":"#e2e8fc","inverse-on-surface":"#edf0ff","on-primary-fixed-variant":"#003ea8"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"margin":"2rem","space-xl":"2rem","space-lg":"1.5rem","space-md":"1rem","space-xs":"0.25rem","space-sm":"0.5rem","gutter":"1.5rem","gutter-mobile":"1rem","margin-mobile":"1rem"},fontFamily:{"headline-md":["Space Grotesk"],"headline-xl":["Space Grotesk"],"metric-display":["Space Grotesk"],"label-md":["DM Sans"],"headline-lg":["Space Grotesk"],"body-sm":["DM Sans"],"headline-sm":["Space Grotesk"],"label-sm":["DM Sans"],"headline-lg-mobile":["Space Grotesk"],"body-lg":["DM Sans"],"body-md":["DM Sans"],"headline-xl-mobile":["Space Grotesk"]},fontSize:{"headline-md":["24px",{lineHeight:"32px",letterSpacing:"-0.02em",fontWeight:"600"}],"headline-xl":["48px",{lineHeight:"56px",letterSpacing:"-0.03em",fontWeight:"700"}],"metric-display":["36px",{lineHeight:"44px",letterSpacing:"-0.03em",fontWeight:"700"}],"label-md":["14px",{lineHeight:"20px",fontWeight:"500"}],"headline-lg":["32px",{lineHeight:"40px",letterSpacing:"-0.025em",fontWeight:"700"}],"body-sm":["13px",{lineHeight:"18px",fontWeight:"400"}],"headline-sm":["18px",{lineHeight:"26px",letterSpacing:"-0.015em",fontWeight:"600"}],"label-sm":["12px",{lineHeight:"16px",letterSpacing:"0.02em",fontWeight:"600"}],"headline-lg-mobile":["24px",{lineHeight:"32px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-lg":["18px",{lineHeight:"28px",fontWeight:"400"}],"body-md":["15px",{lineHeight:"22px",fontWeight:"400"}],"headline-xl-mobile":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"700"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-4"><div class="flex items-center gap-3"><img alt="Logo Untuk Dunia Technopark" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrCjHMRK0V7MG7NLeeJHBajiqmNtbMm9ETpFdUrrZKcsdTJZrs6IUXVdtdPqcsdaBvoF0M04B3g_OV3trrZmOHZQhvNWrQtREfKV_wujQXIUxS0tTgwIu6Pax72dQN2hPpWllquGsCClXWg_ZRhvwgQhdBDW-EiSoYaPQBj3KRGM--svIL2543GQ3sNwb-6-QU2SxATL96wbZZNBbRrGQJkxLvFc9htF0KXO2JwNp3V2"/><div class="flex flex-col"><div class="flex items-center gap-2"><span class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Untuk Dunia</span><span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/30 hidden sm:inline-block">SMKS Wira Buana 2</span></div></div></div><nav class="hidden md:flex items-center gap-1 lg:gap-2" data-active-classes="bg-surface-container-high text-primary font-bold rounded-lg"><a aria-current="page" class="px-3 py-1.5 transition-colors bg-surface-container-high text-primary font-bold rounded-lg" data-path="beranda" href="#">Beranda</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="tentang" href="#">Tentang</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="layanan" href="#">Layanan</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="katalog" href="#">Katalog</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="karya" href="#">Karya</a><a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="kontak" href="#">Kontak</a></nav><div class="flex items-center gap-3"><a class="px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md shadow-[0_1px_2px_rgba(11,18,32,0.04)] transition-colors flex items-center justify-center" data-path="booking" href="#">Pesan / Booking</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]"><div class="flex flex-col w-full">
+<!-- Top Announcement Notification Banner -->
+<div class="w-full bg-surface-container-high py-2.5 px-4 text-center">
+<div class="max-w-7xl mx-auto flex items-center justify-center gap-2 text-on-surface">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-label-sm font-label-sm bg-primary-container text-on-primary">Update</span>
+<span class="font-body-sm text-body-sm">Penerimaan Pesanan Perakitan PC Laboratorium &amp; Instalasi Jaringan Semester Genap Telah Dibuka.</span>
+<a class="font-label-sm text-label-sm text-primary font-bold hover:underline inline-flex items-center gap-0.5 ml-1" href="#katalog-produk">
+        Cek Estimasi
+        <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Hero Section -->
+<section class="w-full px-4 sm:px-6 lg:px-12 py-6">
+<div class="max-w-7xl mx-auto">
+<div class="relative w-full rounded-3xl overflow-hidden shadow-xl min-h-[580px] flex flex-col justify-between p-8 sm:p-12 lg:p-16" data-alt="SMK vocational high school students in clean uniform working on desktop PC hardware assembly and robotics circuit boards in modern bright laboratory with industrial tools, blue accent lighting, instructors guiding with technical blueprints." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBrIZyoBJolrBvvze7G4zCM1lDfAFn8a6p1FR0nvJjqdFdWRzSog14J7voKm9XSlkVSHhQTpH51_OJzWECCUAvwSIC0mGHk1reXHqDUvMNPsSOs7n8ic7s6yiukExTMlMJP1fSh9k8ntBFMMHPTFdrZNk4FhI27Y6lAddDaLHnm_J_TGRutmqespApxdDdV7MABTnZtM_plBaV_4cKdyq39DE4zqf3ffzwbMZLD85pb');">
+<!-- Scrim gradient overlay for high contrast -->
+<div class="absolute inset-0 bg-gradient-to-r from-on-background/95 via-on-background/80 to-on-background/40 pointer-events-none"></div>
+<!-- Hero Content Top / Tag -->
+<div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+<div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/15 backdrop-blur-md text-surface-container-lowest text-label-sm font-label-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim"></span>
+            TEACHING FACTORY &amp; PRODUCTION UNIT
+          </div>
+<button class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 backdrop-blur-md text-surface-container-lowest text-label-sm font-label-sm transition-all" id="open-video-modal">
+<span class="w-6 h-6 rounded-full bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[14px]">play_arrow</span>
+</span>
+<span>Tonton Video Profil (2:15)</span>
+</button>
+</div>
+<!-- Hero Middle Typography & CTAs -->
+<div class="relative z-10 max-w-3xl my-auto py-8">
+<h1 class="font-headline-xl text-headline-xl-mobile sm:text-headline-xl text-surface-container-lowest tracking-tight leading-none mb-6">
+            Dikelola siswa, dibimbing guru, standar industri.
+          </h1>
+<p class="font-body-lg text-body-lg text-surface-container-high max-w-2xl mb-8 leading-relaxed">
+            Unit produksi dan layanan teknologi informasi terpadu SMKS Wira Buana 2 Bogor. Menghadirkan solusi perangkat keras, jaringan serat optik, dan rekayasa perangkat lunak bergaransi resmi untuk publik serta UMKM.
+          </p>
+<div class="flex flex-wrap items-center gap-4">
+<a class="px-6 py-3.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md transition-all flex items-center gap-2 shadow-md" href="#katalog-produk">
+<span>Lihat Katalog Produk</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+<a class="px-6 py-3.5 rounded-xl bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 backdrop-blur-md text-surface-container-lowest font-label-md text-label-md transition-all flex items-center gap-2" href="#cara-pesan">
+<span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+<span>Booking &amp; Scan Tiket</span>
+</a>
+</div>
+</div>
+<!-- Hero Bottom Trust Indicators -->
+<div class="relative z-10 pt-4 flex flex-wrap items-center gap-6 sm:gap-10 text-surface-container-high font-label-sm text-label-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-tertiary-fixed-dim">verified</span>
+<span>ISO 9001:2015 Ready Curriculum</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary-fixed-dim">workspace_premium</span>
+<span>Asesor Resmi BNSP LSP-P1</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary-fixed">domain</span>
+<span>28+ Mitra Industri DUDI Aktif</span>
+</div>
+</div>
+</div>
+<!-- Trust Strip Beneath Hero Container -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+<div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">grade</span>
+</div>
+<div>
+<div class="flex items-center gap-1 mb-0.5">
+<span class="font-headline-sm text-headline-sm text-on-surface">99.4%</span>
+<span class="px-1.5 py-0.2 rounded bg-tertiary-container text-on-tertiary-container text-[11px] font-bold">Puas</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tingkat kepuasan purna-jual servis klien retail &amp; ruko se-Bogor Barat.</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">format_image_left</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface mb-0.5">Sertifikasi BNSP</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Seluruh teknisi siswa didampingi guru bersertifikasi asesor industri IT.</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">history_edu</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface mb-0.5">Garansi 30 Hari</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Jaminan bebas biaya pengecekan ulang jika kendala hardware terulang.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Bento Grid of Services (Teaching Factory Core Offerings) -->
+<section class="w-full px-4 sm:px-6 lg:px-12 py-16 bg-surface-container-low">
+<div class="max-w-7xl mx-auto">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+<div>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider">Unit Produksi Vokasi</span>
+<h2 class="font-headline-lg text-headline-lg-mobile sm:text-headline-lg text-on-surface mt-2">Layanan Unggulan Teaching Factory</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-md">
+          Sinergi keahlian Rekayasa Perangkat Lunak (RPL) dan Teknik Komputer &amp; Jaringan (TKJ) untuk kebutuhan riil komersial.
+        </p>
+</div>
+<!-- Bento Grid 12-Column -->
+<div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-12 gap-6">
+<!-- Bento 1: IT Products (Span 7 on LG) -->
+<div class="lg:col-span-7 bg-surface-container-lowest rounded-2xl p-8 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">Ready Stock &amp; Rakitan</span>
+<span class="material-symbols-outlined text-outline">devices</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Katalog Produk &amp; Hardware IT</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6">
+              Penyediaan unit PC Rakitan untuk laboratorium sekolah, kantor, workstation desain grafis, hingga kit mikrokontroler IoT untuk pembelajaran praktikum SMK/Universitas.
+            </p>
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+<div class="bg-surface-container-low p-3 rounded-xl">
+<span class="font-label-sm text-label-sm text-on-surface-variant block">QC Checklist</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">36 Poin</span>
+</div>
+<div class="bg-surface-container-low p-3 rounded-xl">
+<span class="font-label-sm text-label-sm text-on-surface-variant block">Garansi Rakit</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">12 Bulan</span>
+</div>
+<div class="bg-surface-container-low p-3 rounded-xl col-span-2 sm:col-span-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant block">Stress Test</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">24 Jam</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-surface-container-high">
+<span class="font-label-md text-label-md text-on-surface-variant">Mulai dari Rp 2.850.000 / paket</span>
+<a class="font-label-md text-label-md text-primary font-semibold hover:underline inline-flex items-center gap-1" href="#katalog-produk">
+              Buka Katalog Hardware
+              <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</a>
+</div>
+</div>
+<!-- Bento 2: Servis Laptop & PC (Span 5 on LG) -->
+<div class="lg:col-span-5 bg-surface-container-lowest rounded-2xl p-8 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">SLA 24-48 Jam</span>
+<span class="material-symbols-outlined text-outline">build</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Servis Laptop &amp; Komputer</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6">
+              Perawatan rutin, thermal repasting, instalasi OS resmi, upgrade NVMe SSD/RAM, reballing chipset, hingga perbaikan engsel laptop oleh teknisi bersertifikat.
+            </p>
+<div class="bg-surface-container-low p-4 rounded-xl flex items-center gap-4 mb-6">
+<span class="material-symbols-outlined text-tertiary-container text-[28px]">verified_user</span>
+<div class="text-on-surface">
+<p class="font-label-md text-label-md font-bold">Diagnosa Awal Gratis</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Biaya hanya dikenakan jika pengerjaan disetujui konsumen.</p>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-surface-container-high">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Melayani Retail &amp; Unit Instansi</span>
+<a class="font-label-md text-label-md text-primary font-semibold hover:underline inline-flex items-center gap-1" href="#cara-pesan">
+              Reservasi Teknisi
+              <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</a>
+</div>
+</div>
+<!-- Bento 3: Pasang & Audit CCTV (Span 4 on LG) -->
+<div class="lg:col-span-4 bg-surface-container-lowest rounded-2xl p-8 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">Security &amp; Network</span>
+<span class="material-symbols-outlined text-outline">videocam</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-2 font-bold">Instalasi &amp; Audit CCTV</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-6">
+              Pemasangan IP Cam &amp; DVR terintegrasi cloud, penataan kabel trunking rapi, dan integrasi live streaming ke smartphone untuk ruko, sekolah, dan rumah.
+            </p>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-surface-container-high">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">Paket 4 Titik Siap Pakai</span>
+<span class="font-label-sm text-label-sm text-primary font-medium">Lihat Detail</span>
+</div>
+</div>
+<!-- Bento 4: 3D Print & Digital Fabrication (Span 4 on LG) -->
+<div class="lg:col-span-4 bg-surface-container-lowest rounded-2xl p-8 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">FabLab Vokasi</span>
+<span class="material-symbols-outlined text-outline">view_in_ar</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-2 font-bold">3D Print &amp; Fabrikasi Part</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-6">
+              Layanan rapid prototyping material PLA/PETG/ABS presisi tinggi 0.1mm. Cocok untuk casing IoT, gear pengganti, dan prototipe lomba riset siswa.
+            </p>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-surface-container-high">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">Mulai Rp 1.500 / gram</span>
+<span class="font-label-sm text-label-sm text-primary font-medium">Kirim File STL</span>
+</div>
+</div>
+<!-- Bento 5: Software & Web Dev (Span 4 on LG) -->
+<div class="lg:col-span-4 bg-surface-container-lowest rounded-2xl p-8 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">Jurusan RPL</span>
+<span class="material-symbols-outlined text-outline">code</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-2 font-bold">Smart Web &amp; Software Dev</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-6">
+              Pembuatan website profil sekolah, sistem kasir POS UMKM, landing page pemasaran, dan portal inventaris gudang berbasis cloud.
+            </p>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-surface-container-high">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">Paket UMKM Go-Digital</span>
+<span class="font-label-sm text-label-sm text-primary font-medium">Konsultasi RPL</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section: Cara Pesan via QR (Interactive Mobile Ticket Experience) -->
+<section class="w-full px-4 sm:px-6 lg:px-12 py-20 bg-surface" id="cara-pesan">
+<div class="max-w-7xl mx-auto">
+<div class="text-center max-w-2xl mx-auto mb-16">
+<span class="px-3.5 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider font-semibold">Alur Layanan Cepat</span>
+<h2 class="font-headline-lg text-headline-lg-mobile sm:text-headline-lg text-on-surface mt-3 mb-4">Pesan &amp; Lacak Servis via Tiket QR</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          Tanpa antre dan tanpa formulir kertas. Semua perbaikan dan pemesanan dipantau transparan dari smartphone Anda secara realtime.
+        </p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+<!-- Left: Interactive Mobile Mockup -->
+<div class="lg:col-span-5 flex justify-center">
+<div class="w-full max-w-[340px] bg-inverse-surface rounded-[40px] p-4 shadow-2xl relative">
+<!-- Camera notch pill -->
+<div class="w-32 h-4 bg-on-background rounded-full mx-auto mb-3"></div>
+<!-- Screen View -->
+<div class="bg-surface-container-lowest rounded-[32px] overflow-hidden p-5 flex flex-col gap-4 text-on-surface">
+<!-- App Bar inside phone -->
+<div class="flex items-center justify-between border-b border-surface-container-high pb-3">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-primary-container flex items-center justify-center text-on-primary text-[11px] font-bold">UD</div>
+<span class="font-label-sm text-label-sm font-bold">TechnoTrack Mobile</span>
+</div>
+<span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span>
+</div>
+<!-- Ticket Code Box -->
+<div class="bg-surface-container-low rounded-2xl p-4 text-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">E-Tiket Technopark #WB2</span>
+<p class="font-headline-sm text-headline-sm font-bold text-primary mt-0.5 mb-3 tracking-wider">TEFA-2025-0894</p>
+<!-- Stylized QR Code Graphic -->
+<div class="w-36 h-36 mx-auto bg-surface-container-lowest p-2 rounded-xl shadow-inner flex items-center justify-center">
+<svg class="w-full h-full text-on-surface" fill="currentColor" viewbox="0 0 100 100">
+<rect fill="currentColor" height="25" rx="3" width="25" x="10" y="10"></rect>
+<rect fill="white" height="15" rx="2" width="15" x="15" y="15"></rect>
+<rect fill="currentColor" height="9" width="9" x="18" y="18"></rect>
+<rect fill="currentColor" height="25" rx="3" width="25" x="65" y="10"></rect>
+<rect fill="white" height="15" rx="2" width="15" x="70" y="15"></rect>
+<rect fill="currentColor" height="9" width="9" x="73" y="18"></rect>
+<rect fill="currentColor" height="25" rx="3" width="25" x="10" y="65"></rect>
+<rect fill="white" height="15" rx="2" width="15" x="15" y="70"></rect>
+<rect fill="currentColor" height="9" width="9" x="18" y="73"></rect>
+<rect fill="currentColor" height="6" width="16" x="42" y="15"></rect>
+<rect fill="currentColor" height="10" width="10" x="45" y="27"></rect>
+<rect fill="currentColor" height="10" width="10" x="12" y="45"></rect>
+<rect fill="currentColor" height="12" width="12" x="28" y="45"></rect>
+<rect fill="currentColor" height="15" width="15" x="48" y="48"></rect>
+<rect fill="currentColor" height="10" width="22" x="68" y="45"></rect>
+<rect fill="currentColor" height="12" width="15" x="75" y="62"></rect>
+<rect fill="currentColor" height="18" width="18" x="42" y="70"></rect>
+<rect fill="currentColor" height="10" width="10" x="68" y="80"></rect>
+</svg>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface-variant mt-2">Pindai di Meja Servis Lobby SMKS Wira Buana 2</p>
+</div>
+<!-- Status Live Indicator -->
+<div class="space-y-2">
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Status Unit:</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-bold text-[11px]">Proses Repasting</span>
+</div>
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full w-3/4 rounded-full transition-all duration-500"></div>
+</div>
+<div class="flex justify-between text-[11px] text-on-surface-variant font-label-sm">
+<span>Diterima</span>
+<span class="font-bold text-primary">Tahap QA Guru</span>
+<span>Siap Ambil</span>
+</div>
+</div>
+<!-- CTA Inside Phone -->
+<button class="w-full py-2.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-bold shadow-sm">
+                Hubungi Teknisi Siswa
+              </button>
+</div>
+</div>
+</div>
+<!-- Right: 4 Step Explanations -->
+<div class="lg:col-span-7 space-y-6">
+<div class="flex items-start gap-5 p-6 rounded-2xl bg-surface-container-low transition-all hover:bg-surface-container">
+<div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm shrink-0 font-bold">1</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mb-1">Scan QR Code Technopark</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                Pindai kode QR yang terpasang di meja loket resepsionis gedung Technopark SMKS Wira Buana 2 atau buka via tautan katalog online kami.
+              </p>
+</div>
+</div>
+<div class="flex items-start gap-5 p-6 rounded-2xl bg-surface-container-low transition-all hover:bg-surface-container">
+<div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm shrink-0 font-bold">2</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mb-1">Pilih Kategori Servis atau Hardware</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                Tentukan layanan spesifik: perbaikan laptop, pesan rakit PC, pemasangan CCTV, jasa cetak 3D, atau custom software berbasis web.
+              </p>
+</div>
+</div>
+<div class="flex items-start gap-5 p-6 rounded-2xl bg-surface-container-low transition-all hover:bg-surface-container">
+<div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm shrink-0 font-bold">3</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mb-1">Deskripsikan Spesifikasi &amp; Gejala Unit</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                Ketikkan keluhan perangkat secara jelas. Estimasi biaya awal dan suku cadang akan tampil sebelum penyerahan unit fisik.
+              </p>
+</div>
+</div>
+<div class="flex items-start gap-5 p-6 rounded-2xl bg-surface-container-low transition-all hover:bg-surface-container">
+<div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm shrink-0 font-bold">4</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mb-1">Terima Tiket Digital &amp; Notifikasi WhatsApp</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                Pantau proses pengerjaan secara transparan. Anda akan menerima pesan WhatsApp otomatis saat unit selesai diuji oleh guru pembimbing.
+              </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Dark Navy Impact Stats Section (#151b2a / inverse-surface) -->
+<section class="w-full bg-on-background text-surface-container-lowest py-20 px-4 sm:px-6 lg:px-12">
+<div class="max-w-7xl mx-auto">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-16 items-end">
+<div class="lg:col-span-8">
+<span class="px-3 py-1 rounded-full bg-primary-container/30 text-primary-fixed font-label-sm text-label-sm uppercase tracking-wider">Rekam Jejak Operasional</span>
+<h2 class="font-headline-lg text-headline-lg-mobile sm:text-headline-lg text-surface-container-lowest mt-2">Dampak Nyata Vokasi untuk Komunitas &amp; Industri</h2>
+</div>
+<div class="lg:col-span-4 font-body-md text-body-md text-surface-container-high">
+          Setiap proyek bukan sekadar transaksi komersial, melainkan jam terbang riil yang membentuk kesiapan kerja lulusan SMK berstandar industri.
+        </div>
+</div>
+<!-- Numbers Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<div class="bg-inverse-surface/60 p-6 rounded-2xl border border-surface-container-highest/10">
+<div class="flex items-center justify-between mb-4">
+<span class="material-symbols-outlined text-primary-fixed text-[24px]">inventory_2</span>
+<span class="font-label-sm text-label-sm text-tertiary-fixed-dim font-bold">+18% Thn 2024</span>
+</div>
+<div class="font-metric-display text-metric-display text-surface-container-lowest mb-1">1.420+</div>
+<p class="font-label-md text-label-md text-surface-container-highest font-bold">Produk IT &amp; Rakitan Terjual</p>
+<p class="font-body-sm text-body-sm text-surface-container-high/80 mt-2">Mencakup PC Lab sekolah, IoT smart kits, dan media pembelajaran.</p>
+</div>
+<div class="bg-inverse-surface/60 p-6 rounded-2xl border border-surface-container-highest/10">
+<div class="flex items-center justify-between mb-4">
+<span class="material-symbols-outlined text-primary-fixed text-[24px]">handyman</span>
+<span class="font-label-sm text-label-sm text-tertiary-fixed-dim font-bold">SLA 98.2%</span>
+</div>
+<div class="font-metric-display text-metric-display text-surface-container-lowest mb-1">3.850+</div>
+<p class="font-label-md text-label-md text-surface-container-highest font-bold">Unit Servis Terselesaikan</p>
+<p class="font-body-sm text-body-sm text-surface-container-high/80 mt-2">Perbaikan hardware, laptop, penggantian LCD, hingga instalasi OS.</p>
+</div>
+<div class="bg-inverse-surface/60 p-6 rounded-2xl border border-surface-container-highest/10">
+<div class="flex items-center justify-between mb-4">
+<span class="material-symbols-outlined text-primary-fixed text-[24px]">school</span>
+<span class="font-label-sm text-label-sm text-secondary-fixed-dim font-bold">100% Lulus Ujikom</span>
+</div>
+<div class="font-metric-display text-metric-display text-surface-container-lowest mb-1">320+</div>
+<p class="font-label-md text-label-md text-surface-container-highest font-bold">Siswa Vokasi Bersertifikasi</p>
+<p class="font-body-sm text-body-sm text-surface-container-high/80 mt-2">Pemegang sertifikat kompetensi BNSP bidang IT Support &amp; Software.</p>
+</div>
+<div class="bg-inverse-surface/60 p-6 rounded-2xl border border-surface-container-highest/10">
+<div class="flex items-center justify-between mb-4">
+<span class="material-symbols-outlined text-primary-fixed text-[24px]">language</span>
+<span class="font-label-sm text-label-sm text-tertiary-fixed-dim font-bold">Live Production</span>
+</div>
+<div class="font-metric-display text-metric-display text-surface-container-lowest mb-1">48+</div>
+<p class="font-label-md text-label-md text-surface-container-highest font-bold">Sistem Web &amp; POS UMKM</p>
+<p class="font-body-sm text-body-sm text-surface-container-high/80 mt-2">Aplikasi operasional karya siswa jurusan RPL yang aktif digunakan.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Featured Products Section -->
+<section class="w-full px-4 sm:px-6 lg:px-12 py-20 bg-surface" id="katalog-produk">
+<div class="max-w-7xl mx-auto">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+<div>
+<span class="px-3 py-1 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm uppercase tracking-wider font-semibold">Produk Pilihan Technopark</span>
+<h2 class="font-headline-lg text-headline-lg-mobile sm:text-headline-lg text-on-surface mt-2">Katalog Siap Pesan &amp; Teruji</h2>
+</div>
+<a class="font-label-md text-label-md text-primary font-bold hover:underline inline-flex items-center gap-1" href="#booking">
+          Unduh Price List Lengkap (PDF)
+          <span class="material-symbols-outlined text-[16px]">download</span>
+</a>
+</div>
+<!-- 4 Product Cards Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Product 1 -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div>
+<div class="relative w-full h-44 rounded-xl overflow-hidden bg-surface-container-low mb-4">
+<img class="w-full h-full object-cover" data-alt="Modern custom desktop PC build workstation with clean cable management, tempered glass side panel, and blue LED lighting assembled by vocational students in clean lab background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAjFf5JBSU3LCz_5mmLqQpMCE0maNTE4gFIet17b1aKNrOwKjN6YCBMuKw6HfStpzux3IQKusTIn0CxaJ_qcLicIR2ajprlaTDYzr65PwC-9HNuxJtyDUWx0rS7yOpcTDsVPvpYEyu-TDktimD7-KfV7dULb5H6a98vwHMwJ_h972oBpcmDV8sWZHbUAAXkfj962EEJiurNhSk29Lg6y0GwsD38Cb0_ZV9-2x0LosHZ"/>
+<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary text-label-sm font-label-sm">Garansi 1 Thn</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Hardware Rakitan TKJ</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mt-0.5 mb-2 line-clamp-1">PC Workstation Wira Core i5 Gen-12</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-4">
+              Intel Core i5-12400F, RAM 16GB DDR4, SSD NVMe 512GB, GPU GTX 1650 4GB, PSU 550W Bronze bersertifikasi.
+            </p>
+</div>
+<div>
+<div class="flex items-baseline justify-between mb-4 pt-3 border-t border-surface-container-high">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Harga Satuan</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Rp 6.850.000</span>
+</div>
+<button class="w-full py-2.5 rounded-xl bg-surface-container-high hover:bg-primary-container hover:text-on-primary text-on-surface font-label-md text-label-md font-semibold transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">shopping_cart</span>
+<span>Pesan Unit</span>
+</button>
+</div>
+</div>
+<!-- Product 2 -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div>
+<div class="relative w-full h-44 rounded-xl overflow-hidden bg-surface-container-low mb-4">
+<img class="w-full h-full object-cover" data-alt="Internet of Things educational training kit with ESP32 microcontroller, sensors, LCD display, and acrylic casing designed for SMK laboratory practicals." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCkIoQmoxsDsEI181NMLXI2QtKQZ11JK9Zt7AKizrZd-zG5PHRUHTT1_3StmwX7mFtMlNw-wJqhKrChBN-Jv4aG-bvQj4s1krmjE5q-wUsUI_gsbqNPQEbx9fbkOPEtk7ciOEi-1c7K0OEvtki0oeyPhBUXsW41kvtqj4v40CH3pTRDBeFqtlshecHI-8h47orf6j57ySlsj2ktGBM1vvFoZU70YdPQNzEKXJLxNGM"/>
+<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-label-sm font-label-sm">Modul Praktikum</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Edukasi &amp; Riset IoT</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mt-0.5 mb-2 line-clamp-1">IoT Smart Greenhouse Kit v2</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-4">
+              Modul ESP32 lengkap sensor kelembaban tanah, DHT22, relay pompa otomatis, dan dashboard monitoring web gratis.
+            </p>
+</div>
+<div>
+<div class="flex items-baseline justify-between mb-4 pt-3 border-t border-surface-container-high">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Harga Kit</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Rp 850.000</span>
+</div>
+<button class="w-full py-2.5 rounded-xl bg-surface-container-high hover:bg-primary-container hover:text-on-primary text-on-surface font-label-md text-label-md font-semibold transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">shopping_cart</span>
+<span>Pesan Unit</span>
+</button>
+</div>
+</div>
+<!-- Product 3 -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div>
+<div class="relative w-full h-44 rounded-xl overflow-hidden bg-surface-container-low mb-4">
+<img class="w-full h-full object-cover" data-alt="Professional security surveillance CCTV package with 4 dome and bullet IP cameras, NVR recorder, and organized network cabling in studio showcase." src="https://lh3.googleusercontent.com/aida-public/AB6AXuADYPIQOrEIryYyLg8nOPW4qDGT-gxHhI-gb9W8nrs_DVntyZjcqk_NQqvIC6hEkwON3GElx2UNJ3i1ZW3VPc2iyBQ8003f9Ya9PuBI1fyguueKIyWg9HMFJjWTTBGGbY_LxcRHksVMnQwGk3GOkS4b0bc4uo_p7OUx7eMQyjkqwgXc0IkWlP2Z6Xof4C8Qzxt-DIn12fEbofvuY2IOtWbXatHQipmDZofXsORWslpO"/>
+<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-label-sm font-bold">Free Pasang</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Jaringan &amp; Keamanan</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mt-0.5 mb-2 line-clamp-1">Paket 4 Titik CCTV IP Full HD</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-4">
+              Kamera 2MP Night Vision, NVR 4-Channel POE, HDD Surveillance 1TB, kabel UTP 50m, konfigurasi aplikasi HP remote.
+            </p>
+</div>
+<div>
+<div class="flex items-baseline justify-between mb-4 pt-3 border-t border-surface-container-high">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Paket Lengkap</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Rp 2.450.000</span>
+</div>
+<button class="w-full py-2.5 rounded-xl bg-surface-container-high hover:bg-primary-container hover:text-on-primary text-on-surface font-label-md text-label-md font-semibold transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">shopping_cart</span>
+<span>Pesan Unit</span>
+</button>
+</div>
+</div>
+<!-- Product 4 -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div>
+<div class="relative w-full h-44 rounded-xl overflow-hidden bg-surface-container-low mb-4">
+<img class="w-full h-full object-cover" data-alt="Spools of colorful 3D printing filament PLA and 3D printed mechanical gears and robotic parts displayed in industrial laboratory setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA9WYj_Mmd0wSQKhl2h6YzDSN1dm7DQSfLjZiFcsdWivZigKfUNaUuSPId98KhdD7-o1YvYY1xz2bW3-GSLZh75mXqj2qnNBQ99wkDMq_pvp7jZ4Q54uqRvQ3VSLaIZDXG1HaFIfXrYlRNHjwsoN4bQIg9xcHOgA-yJlT64mITsEOo4vWcNN2HDeeaLCzTy-TOD3bemJ8Z6uHM9mntUnY-hXcs0AuNB4-HQk7g9EbP7"/>
+<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-label-sm font-label-sm">High Precision</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Fabrikasi &amp; Bahan Baku</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mt-0.5 mb-2 line-clamp-1">Filament 3D Print Premium 1kg</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-4">
+              Diameter presisi 1.75mm (+-0.02mm), minim stringing, warna konsisten untuk prototipe mekanik dan case elektronik.
+            </p>
+</div>
+<div>
+<div class="flex items-baseline justify-between mb-4 pt-3 border-t border-surface-container-high">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Per Spool (1kg)</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Rp 185.000</span>
+</div>
+<button class="w-full py-2.5 rounded-xl bg-surface-container-high hover:bg-primary-container hover:text-on-primary text-on-surface font-label-md text-label-md font-semibold transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">shopping_cart</span>
+<span>Pesan Unit</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Student Portfolio & Works Gallery Preview -->
+<section class="w-full px-4 sm:px-6 lg:px-12 py-16 bg-surface-container-low">
+<div class="max-w-7xl mx-auto">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+<div>
+<span class="px-3.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm uppercase tracking-wider font-semibold">Portofolio Siswa Terpilih</span>
+<h2 class="font-headline-lg text-headline-lg-mobile sm:text-headline-lg text-on-surface mt-2">Karya Nyata Hasil Prakerin &amp; TeFa</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-md">
+          Proyek riil yang dikerjakan langsung oleh talenta muda SMKS Wira Buana 2 di bawah bimbingan guru dan praktisi industri.
+        </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Project 1 -->
+<div class="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+<div class="h-48 overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Modern point of sale dashboard software UI displayed on tablet screen with Indonesian menu items, cashier receipt printing, and transaction sales analytics chart." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA8nxnp_k7W2twtzugtEHSKQjhKtCGoSQyzezyHIShGqwRlUTxPSMTL1iEECD0O7SZP5HTcIbEZ2J2FTiO1eWcIWTO0iq-uyLwdE_k7oU82MXzYHyw0zi984xjZWP8fjcvzgu-eqmcxbYmkoYfQzIoL55cBJepTkuy3AEn2zXd-gNXBrXbYerl3WamcJV5P-oLpjGFjfWxH-U-JnDgrjGWt-Zk2EWByTT1sT-rTkOPU"/>
+</div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center gap-2 mb-2">
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed text-[11px] font-bold">RPL / Software</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Desember 2024</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-2">Aplikasi POS Koperasi &amp; Kantin Digital</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Sistem kasir multi-outlet dengan integrasi QRIS Dinamis dan laporan laba-rugi realtime untuk 6 unit usaha sekolah.
+              </p>
+</div>
+<div class="mt-6 pt-4 border-t border-surface-container-high flex items-center justify-between text-label-sm font-label-sm">
+<span class="text-on-surface-variant">Tim: 4 Siswa RPL XII</span>
+<span class="text-primary font-bold">Lihat Studi Kasus →</span>
+</div>
+</div>
+</div>
+<!-- Project 2 -->
+<div class="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+<div class="h-48 overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Robotics tracked autonomous fire-extinguishing robot chassis with ultrasonic sensors, flame sensors, and water spray mechanism built by vocational students." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTkn8kWhdJNy5--JDC_Gv3kZsIePdGhhmHw0dd0s4_awqYwBjAIGw7RolaZHVWR0agrgv86ZwiOOkhJ2_i8TYmg2dOO8ePVhJcDuMbIAYgpbHwOcSlW13JjV9rg6ddXeUsx6WqnUHTx423k53h6pMWKgVy9zZKHojr8Ne7LSzy3j5BanKoVA4MVvR2VT79TqVIqvKPRa5wwOil9bIVJS6JjRrsSioCRiyLfxUbLQ9n"/>
+</div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center gap-2 mb-2">
+<span class="px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary-container text-[11px] font-bold">TKJ &amp; IoT Robotika</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">November 2024</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-2">Robot Pemadam Api Lab TKJ</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Robot navigasi otonom berbasis sensor UV Tron dan mikrokontroler STM32 dengan semprotan air otomatis pemadam titik api lab.
+              </p>
+</div>
+<div class="mt-6 pt-4 border-t border-surface-container-high flex items-center justify-between text-label-sm font-label-sm">
+<span class="text-on-surface-variant">Juara 2 LKS Wilayah Bogor</span>
+<span class="text-primary font-bold">Lihat Studi Kasus →</span>
+</div>
+</div>
+</div>
+<!-- Project 3 -->
+<div class="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+<div class="h-48 overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Vocational student splicing optical fiber cables using fusion splicer machine in server rack room with organized patch cords and LED status indicators." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCN1GnFQT_ow8JqmGOQFMCZUlKyLJMWaIEtXW5kYtE43h70XCY_4XoqJ_SDYAg2vhdMCtDvnMD0dY9zGMYmHy6rKUFTguKvN27LtQsqOaQLVoKHytUYKJb2IDFGvuoPNZvts9cm1YoJz7fHApNoxd6Q8C9B_GHIcv42x8FIMKBziDeSA7J0cQ0FIpgbM4i4oqLlaCLl6Rh7AwC9P88rQWgAseiKoTN-Kl5JlOXdMVDe"/>
+</div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center gap-2 mb-2">
+<span class="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed text-[11px] font-bold">TKJ / Fiber Optic</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Januari 2025</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-2">Revamp Backbone Fiber Optic Kampus</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Penarikan kabel optik 12-core antar gedung, fusion splicing, OTB termination, dan sertifikasi redaman loss dibawah 0.2dB.
+              </p>
+</div>
+<div class="mt-6 pt-4 border-t border-surface-container-high flex items-center justify-between text-label-sm font-label-sm">
+<span class="text-on-surface-variant">Mitra: PT Telkom Akses</span>
+<span class="text-primary font-bold">Lihat Studi Kasus →</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Interactive Benefits Section (Tabbed View: Siswa, Sekolah, Masyarakat) -->
+<section class="w-full px-4 sm:px-6 lg:px-12 py-20 bg-surface">
+<div class="max-w-7xl mx-auto">
+<div class="text-center max-w-2xl mx-auto mb-12">
+<span class="px-3.5 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider font-semibold">Model Kolaborasi Tripartit</span>
+<h2 class="font-headline-lg text-headline-lg-mobile sm:text-headline-lg text-on-surface mt-3 mb-4">Teaching Factory Memberi Nilai untuk Semua</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          Pendidikan vokasi yang hidup menjembatani kurikulum sekolah dengan kebutuhan pasar sesungguhnya.
+        </p>
+<!-- Segmented Tab Controls -->
+<div class="inline-flex p-1.5 bg-surface-container rounded-2xl mt-8">
+<button class="tab-btn active px-6 py-2.5 rounded-xl font-label-md text-label-md font-bold transition-all bg-surface-container-lowest text-primary shadow-sm" id="tab-siswa-btn" onclick="switchTab('siswa')">
+            Untuk Siswa
+          </button>
+<button class="tab-btn px-6 py-2.5 rounded-xl font-label-md text-label-md font-medium text-on-surface-variant transition-all hover:text-on-surface" id="tab-sekolah-btn" onclick="switchTab('sekolah')">
+            Untuk Sekolah
+          </button>
+<button class="tab-btn px-6 py-2.5 rounded-xl font-label-md text-label-md font-medium text-on-surface-variant transition-all hover:text-on-surface" id="tab-masyarakat-btn" onclick="switchTab('masyarakat')">
+            Untuk Publik &amp; UMKM
+          </button>
+</div>
+</div>
+<!-- Tab Content 1: Siswa -->
+<div class="tab-panel block" id="tab-siswa-content">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary mb-6">
+<span class="material-symbols-outlined text-[24px]">work_history</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-3">Pengalaman Kerja Riil</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Siswa berinteraksi langsung dengan pelanggan nyata, menyelesaikan problem teknis yang tidak ada di buku paket sekolah.
+            </p>
+</div>
+<div class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container flex items-center justify-center text-on-tertiary mb-6">
+<span class="material-symbols-outlined text-[24px]">payments</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-3">Insentif Omzet Jasa</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Setiap perbaikan unit dan rakitan PC menyisihkan bagi hasil jasa untuk siswa teknisi sebagai tabungan pendidikan mandiri.
+            </p>
+</div>
+<div class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm">
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed flex items-center justify-center text-secondary mb-6">
+<span class="material-symbols-outlined text-[24px]">badge</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-3">Portofolio &amp; Rekomendasi</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Lulus dengan portofolio proyek riil terverifikasi yang langsung diakui oleh mitra industri saat rekrutmen kerja.
+            </p>
+</div>
+</div>
+</div>
+<!-- Tab Content 2: Sekolah -->
+<div class="tab-panel hidden" id="tab-sekolah-content">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary mb-6">
+<span class="material-symbols-outlined text-[24px]">domain_verification</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-3">Fasilitas Lab Mandiri</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Pendapatan unit produksi Teaching Factory diinvestasikan kembali untuk upgrade alat ukur, server, dan lisensi software lab.
+            </p>
+</div>
+<div class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container flex items-center justify-center text-on-tertiary mb-6">
+<span class="material-symbols-outlined text-[24px]">handshake</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-3">Kemitraan DUDI Aktif</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Memperkuat nota kesepahaman (MoU) dengan prinsipal teknologi ternama untuk transfer pengetahuan berkala.
+            </p>
+</div>
+<div class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm">
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed flex items-center justify-center text-secondary mb-6">
+<span class="material-symbols-outlined text-[24px]">award_star</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-3">SMK Pusat Keunggulan</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Menjadikan SMKS Wira Buana 2 tolok ukur implementasi Teaching Factory vokasi di Jawa Barat dan nasional.
+            </p>
+</div>
+</div>
+</div>
+<!-- Tab Content 3: Masyarakat & UMKM -->
+<div class="tab-panel hidden" id="tab-masyarakat-content">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary mb-6">
+<span class="material-symbols-outlined text-[24px]">savings</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-3">Biaya Hemat 30-40%</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Tarif jasa terjangkau bagi UMKM dan masyarakat umum tanpa mark-up berlebihan serta rincian suku cadang transparan.
+            </p>
+</div>
+<div class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container flex items-center justify-center text-on-tertiary mb-6">
+<span class="material-symbols-outlined text-[24px]">verified</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-3">Garansi Penuh &amp; Aman</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Pengerjaan diawasi ketat instruktur guru. Data pelanggan dijamin kerahasiaannya dengan standar SOP institusi.
+            </p>
+</div>
+<div class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm">
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed flex items-center justify-center text-secondary mb-6">
+<span class="material-symbols-outlined text-[24px]">volunteer_activism</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-3">Mendukung Pendidikan Vokasi</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Setiap kali Anda servis atau membeli produk, Anda berkontribusi langsung mencetak generasi teknisi muda yang kompeten.
+            </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Final CTA Banner -->
+<section class="w-full px-4 sm:px-6 lg:px-12 py-16 bg-surface-container-low" id="booking">
+<div class="max-w-7xl mx-auto">
+<div class="bg-primary-container rounded-3xl p-8 sm:p-14 text-on-primary relative overflow-hidden shadow-xl">
+<!-- Subtle decorative concentric circles -->
+<div class="absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface-container-lowest/10 pointer-events-none"></div>
+<div class="absolute -right-40 -bottom-40 w-96 h-96 rounded-full bg-surface-container-lowest/5 pointer-events-none"></div>
+<div class="relative z-10 max-w-2xl">
+<span class="px-3.5 py-1 rounded-full bg-surface-container-lowest/20 backdrop-blur-sm text-on-primary font-label-sm text-label-sm uppercase tracking-wider font-semibold">Konsultasi Tanpa Biaya</span>
+<h2 class="font-headline-xl text-headline-xl-mobile sm:text-headline-xl text-on-primary tracking-tight mt-3 mb-4">
+            Siap Bermitra atau Butuh Layanan IT Cepat?
+          </h2>
+<p class="font-body-lg text-body-lg text-on-primary-container mb-8">
+            Tim teknisi siswa dan instruktur guru Teaching Factory SMKS Wira Buana 2 siap membantu kebutuhan perangkat keras, perbaikan darurat, maupun digitalisasi usaha Anda.
+          </p>
+<div class="flex flex-wrap items-center gap-4">
+<a class="px-6 py-3.5 rounded-xl bg-surface-container-lowest text-primary font-label-md text-label-md font-bold transition-all hover:bg-surface-container-low flex items-center gap-2 shadow-md" href="https://wa.me/62825180000" target="_blank">
+<span class="material-symbols-outlined text-[20px]">chat</span>
+<span>Hubungi CS WhatsApp</span>
+</a>
+<a class="px-6 py-3.5 rounded-xl bg-on-primary/10 hover:bg-on-primary/20 backdrop-blur-sm text-on-primary font-label-md text-label-md font-semibold transition-all flex items-center gap-2" href="#cara-pesan">
+<span class="material-symbols-outlined text-[20px]">storefront</span>
+<span>Kunjungi Gedung Technopark</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Video Modal Dialog (Micro-Interaction) -->
+<div class="fixed inset-0 z-50 bg-on-background/80 backdrop-blur-sm flex items-center justify-center p-4 hidden" id="video-modal">
+<div class="bg-surface-container-lowest rounded-3xl max-w-3xl w-full p-6 shadow-2xl relative">
+<div class="flex items-center justify-between pb-4 border-b border-surface-container-high mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">play_circle</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Video Profil Technopark SMKS Wira Buana 2</span>
+</div>
+<button class="w-8 h-8 rounded-full bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface" id="close-video-modal">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-on-background flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="Screenshot of high production quality documentary video showing vocational students operating server racks, soldering microelectronics, and presenting web apps to clients in technopark." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCukwSR7S3eFbEcM7h77AyVaaS4bx9SZsib9swNpWVGN8JO6YHJVUNVaF78husE0-j_yQ8i4ibBZb-JRhWbD4nKi84kS1s2veDsQ0TzWYdTGUN-QWo98aljosinR4dO6TAOJMalata72-o4bYU1TLoU2wFYF8OD2h2uJ7pNO-5YYSPwJziT3SDTm14lvY8UNHWqDUBSSlqLJMnCD3ZaPwe0vG_3q5TwQdL7MiLDO7fX"/>
+<div class="absolute inset-0 bg-on-background/40 flex flex-col items-center justify-center gap-3 text-surface-container-lowest">
+<div class="w-16 h-16 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-lg">
+<span class="material-symbols-outlined text-[32px]">play_arrow</span>
+</div>
+<span class="font-label-md text-label-md font-bold">Memutar Dokumenter Profil (2:15)</span>
+<span class="font-body-sm text-body-sm text-surface-container-high">SMKS Wira Buana 2 Bogor - Teaching Factory Berdaya Saing</span>
+</div>
+</div>
+</div>
+</div>
+<script>
+    function switchTab(tabName) {
+      // Hide all panels
+      const panels = document.querySelectorAll('.tab-panel');
+      panels.forEach(p => p.classList.add('hidden'));
+
+      // Remove active states from buttons
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons.forEach(b => {
+        b.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm', 'font-bold');
+        b.classList.add('text-on-surface-variant', 'font-medium');
+      });
+
+      // Show selected panel
+      const targetPanel = document.getElementById('tab-' + tabName + '-content');
+      if (targetPanel) {
+        targetPanel.classList.remove('hidden');
+      }
+
+      // Activate button
+      const activeBtn = document.getElementById('tab-' + tabName + '-btn');
+      if (activeBtn) {
+        activeBtn.classList.remove('text-on-surface-variant', 'font-medium');
+        activeBtn.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm', 'font-bold');
+      }
+    }
+
+    // Modal behavior
+    const openBtn = document.getElementById('open-video-modal');
+    const closeBtn = document.getElementById('close-video-modal');
+    const modal = document.getElementById('video-modal');
+
+    if (openBtn && modal && closeBtn) {
+      openBtn.addEventListener('click', () => {
+        modal.classList.remove('hidden');
+      });
+      closeBtn.addEventListener('click', () => {
+        modal.classList.add('hidden');
+      });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+        }
+      });
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container-low border-t border-outline-variant/30"><div class="max-w-7xl mx-auto px-6 lg:px-12 py-12"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10"><div class="space-y-4"><div class="flex items-center gap-3"><img alt="Logo Untuk Dunia Technopark" class="h-7 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrCjHMRK0V7MG7NLeeJHBajiqmNtbMm9ETpFdUrrZKcsdTJZrs6IUXVdtdPqcsdaBvoF0M04B3g_OV3trrZmOHZQhvNWrQtREfKV_wujQXIUxS0tTgwIu6Pax72dQN2hPpWllquGsCClXWg_ZRhvwgQhdBDW-EiSoYaPQBj3KRGM--svIL2543GQ3sNwb-6-QU2SxATL96wbZZNBbRrGQJkxLvFc9htF0KXO2JwNp3V2"/><span class="font-headline-sm text-headline-sm text-on-surface font-bold">Untuk Dunia</span></div><p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">Technopark &amp; Teaching Factory SMKS Wira Buana 2 Bogor. Menghubungkan potensi vokasi dan standar industri teknologi digital terdepan melalui produk dan layanan nyata terkurasi.</p></div><div class="space-y-3"><h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Jam Operasional</h4><div class="space-y-2 font-body-sm text-body-sm text-on-surface-variant"><div class="flex items-start gap-2"><span class="material-symbols-outlined text-[18px] text-primary mt-0.5">schedule</span><div><p class="font-label-md text-label-md text-on-surface font-medium">Senin - Jumat</p><p>07.30 - 16.30 WIB</p></div></div><div class="flex items-start gap-2"><span class="material-symbols-outlined text-[18px] text-outline mt-0.5">event_busy</span><div><p class="font-label-md text-label-md text-on-surface font-medium">Sabtu, Minggu &amp; Libur Nasional</p><p>Tutup (Khusus Konsultasi Terjadwal)</p></div></div></div></div><div class="space-y-3"><h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Kontak &amp; Lokasi</h4><div class="space-y-2 font-body-sm text-body-sm text-on-surface-variant"><div class="flex items-start gap-2"><span class="material-symbols-outlined text-[18px] text-primary mt-0.5">location_on</span><p>Kawasan Pendidikan SMKS Wira Buana 2, Bogor, Jawa Barat, Indonesia</p></div><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary">mail</span><p>tefa@smkswirabuana2.sch.id</p></div><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary">call</span><p>+62 (0251) 8000-TEFA</p></div></div></div><div class="space-y-3"><h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Tautan Cepat</h4><ul class="space-y-2 font-body-sm text-body-sm text-on-surface-variant"><li><a class="hover:text-primary transition-colors" data-path="layanan" href="#">Layanan Produksi IT</a></li><li><a class="hover:text-primary transition-colors" data-path="katalog" href="#">Katalog Produk Vokasi</a></li><li><a class="hover:text-primary transition-colors" data-path="karya" href="#">Portofolio &amp; Karya Siswa</a></li><li><a class="hover:text-primary transition-colors" data-path="booking" href="#">Pemesanan &amp; Kerjasama Mitra</a></li></ul></div></div><div class="pt-8 border-t border-outline-variant/30 flex flex-col sm:flex-row items-center justify-between gap-4"><p class="font-body-sm text-body-sm text-on-surface-variant">© 2025 Untuk Dunia Technopark - SMKS Wira Buana 2 Bogor. Hak Cipta Dilindungi Undang-Undang.</p><div class="flex items-center gap-6 font-label-sm text-label-sm text-on-surface-variant"><a class="hover:text-on-surface transition-colors" href="#">Kebijakan Privasi</a><a class="hover:text-on-surface transition-colors" href="#">Syarat Layanan</a><a class="hover:text-on-surface transition-colors" href="#">SLA Industri</a></div></div></div></footer></body></html>

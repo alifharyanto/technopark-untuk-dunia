@@ -49,35 +49,118 @@ export default async function KaryaDetailPage({ params }: KaryaDetailPageProps) 
     notFound();
   }
 
+  const dateValue = item.projectDate ?? item.createdAt;
+  const formattedDate = dateValue ? formatProjectDate(dateValue) : null;
+
   return (
     <>
       <Header pathname="/karya" />
-      <main id="main-content" className="site-main">
-        <Container className="work-detail-page">
-          <Link className="back-link work-detail-back" href="/karya"><ArrowLeft size={16} /> Kembali ke karya</Link>
-          <article>
-            <header className="work-detail-heading">
-              <span className="site-eyebrow">{item.category}</span>
-              <h1>{item.title}</h1>
-              <p>{item.summary}</p>
-              <div className="work-detail-meta">
-                <span>Untuk Dunia · Bojonggede</span>
-                {item.projectDate && <time dateTime={item.projectDate}>{formatProjectDate(item.projectDate)}</time>}
+      <main id="main-content" className="site-main karya-detail-page">
+        <Container>
+          {/* Top Navigation Bar: Back link on left, Breadcrumb on right */}
+          <div className="karya-detail-topbar">
+            <Link className="karya-detail-back" href="/karya">
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Kembali ke Karya</span>
+            </Link>
+            <nav className="karya-detail-breadcrumb" aria-label="Breadcrumb">
+              <span>UNTUK DUNIA</span>
+              <span className="karya-breadcrumb-sep">/</span>
+              <span>KARYA</span>
+              <span className="karya-breadcrumb-sep">/</span>
+              <span className="karya-breadcrumb-current">{item.category.toUpperCase()}</span>
+            </nav>
+          </div>
+
+          {/* Split Hero: Left Info, Right Media */}
+          <article className="karya-detail-hero">
+            <div className="karya-detail-info">
+
+              {/* Title */}
+              <h1 className="karya-detail-title">{item.title}</h1>
+
+              {/* Summary Lead Description */}
+              <p className="karya-detail-summary">{item.summary}</p>
+
+              {/* Creator, Class, Unit, Angkatan & Date Info (Clean Typography) */}
+              <div className="karya-detail-meta-clean">
+                <div className="karya-clean-meta-item">
+                  <span className="karya-clean-meta-label">Pembuat</span>
+                  <span className="karya-clean-meta-value">
+                    {item.creatorName || "Teaching Factory SMK Wira Buana"}
+                  </span>
+                </div>
+
+                {item.creatorClass ? (
+                  <div className="karya-clean-meta-item">
+                    <span className="karya-clean-meta-label">Kelas & Jurusan</span>
+                    <span className="karya-clean-meta-value">{item.creatorClass}</span>
+                  </div>
+                ) : null}
+
+                {item.creatorUnit ? (
+                  <div className="karya-clean-meta-item">
+                    <span className="karya-clean-meta-label">Unit</span>
+                    <span className="karya-clean-meta-value">{item.creatorUnit}</span>
+                  </div>
+                ) : null}
+
+                {item.creatorBatch ? (
+                  <div className="karya-clean-meta-item">
+                    <span className="karya-clean-meta-label">Angkatan</span>
+                    <span className="karya-clean-meta-value">Angkatan {item.creatorBatch}</span>
+                  </div>
+                ) : null}
+
+                {formattedDate ? (
+                  <div className="karya-clean-meta-item">
+                    <span className="karya-clean-meta-label">Tanggal Rilis</span>
+                    <time className="karya-clean-meta-value" dateTime={dateValue}>
+                      {formattedDate}
+                    </time>
+                  </div>
+                ) : null}
               </div>
-            </header>
-            {item.coverImage && (
-              <div className="work-detail-image">
-                <Image src={item.coverImage} alt={item.title} fill priority sizes="(max-width: 768px) 100vw, 72rem" />
+            </div>
+
+            {/* Right Media Card */}
+            <div className="karya-detail-media">
+              <div className="karya-detail-media-inner">
+                {item.coverImage ? (
+                  <Image
+                    src={item.coverImage}
+                    alt={item.title}
+                    fill
+                    priority
+                    sizes="(max-width: 900px) 100vw, 50vw"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="karya-detail-placeholder">
+                    <span>{item.category}</span>
+                    <strong>{item.title}</strong>
+                  </div>
+                )}
               </div>
-            )}
-            <div className="work-detail-content">
-              {item.content.split(/\n{2,}/).filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
             </div>
           </article>
-          <section className="site-cta">
-            <div><h2>Ada kendala serupa?</h2><p>Ceritakan kondisi perangkat. Tim kami akan membantu menentukan langkah pemeriksaan berikutnya.</p></div>
-            <ButtonLink href="/booking">Booking Service <ArrowRight size={16} /></ButtonLink>
-          </section>
+
+          {/* Extended Content / Story Section if available */}
+          {item.content && item.content.trim() !== item.summary.trim() && (
+            <section className="karya-detail-content-wrap">
+              <div className="karya-detail-content-card">
+                <h2>Dokumentasi & Proses Pengerjaan</h2>
+                <div className="karya-detail-paragraphs">
+                  {item.content
+                    .split(/\n{2,}/)
+                    .filter(Boolean)
+                    .map((paragraph, index) => (
+                      <p key={index}>{paragraph}</p>
+                    ))}
+                </div>
+              </div>
+            </section>
+          )}
         </Container>
       </main>
       <Footer />

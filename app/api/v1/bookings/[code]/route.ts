@@ -40,12 +40,18 @@ export async function PUT(request: Request, context: RouteContext) {
 export async function PATCH(request: Request, context: RouteContext) {
   if (!isAdminRequest(request)) return unauthorizedAdminResponse();
   const input: unknown = await request.json().catch(() => null);
-  if (!input || typeof input !== "object" || !["Menunggu", "Dikonfirmasi", "Selesai"].includes(String((input as Record<string, unknown>).status))) {
+  const status = typeof input === "object" && input !== null ? String((input as Record<string, unknown>).status) : "";
+  if (!["Menunggu", "Dikonfirmasi", "Siap diambil", "Selesai", "Dibatalkan"].includes(status)) {
     return NextResponse.json({ error: "Status booking tidak valid." }, { status: 400 });
+  }
+  const typedInput = input as { status: Booking["status"]; cancellationReason?: string };
+  if (typedInput.status === "Dibatalkan" && !typedInput.cancellationReason?.trim()) {
+    return NextResponse.json({ error: "Alasan pembatalan wajib diisi." }, { status: 400 });
   }
   const { code } = await context.params;
   try {
-    if (!await changeBookingStatus(code, (input as { status: Booking["status"] }).status)) {
+    const reason = typedInput.cancellationReason ? typedInput.cancellationReason.trim() : undefined;
+    if (!await changeBookingStatus(code, typedInput.status, reason)) {
       return NextResponse.json({ error: "Booking tidak ditemukan." }, { status: 404 });
     }
     return NextResponse.json({ success: true });

@@ -17,6 +17,10 @@ type KaryaRow = RowDataPacket & {
   content: string;
   coverImage: string | null;
   category: string;
+  creatorName?: string;
+  creatorClass?: string;
+  creatorUnit?: string;
+  creatorBatch?: string;
   projectDate: string | null;
   status: KaryaItem["status"];
   displayOrder: number;
@@ -40,8 +44,11 @@ type BookingRow = RowDataPacket & {
   printSheets?: number | string;
   printUnitPrice?: number | string;
   printTotalPrice?: number | string;
+  colorMode?: string;
+  color_mode?: string;
   whatsapp?: string;
   printDescription?: string;
+  cancellationReason?: string;
 };
 type ContactMessageRow = RowDataPacket & {
   id: number;
@@ -83,9 +90,95 @@ function getConfig() {
   return MYSQL_CONFIG;
 }
 
+function isTransientConnectionError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as { code?: string; errno?: number; syscall?: string; fatal?: boolean; message?: string };
+  const transientCodes = new Set([
+    "ECONNRESET",
+    "PROTOCOL_CONNECTION_LOST",
+    "ETIMEDOUT",
+    "EPIPE",
+    "ECONNREFUSED",
+    "PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR",
+  ]);
+  if (err.code && transientCodes.has(err.code)) return true;
+  if (err.errno === -4077 || err.errno === -4078) return true;
+  if (err.syscall === "read" && err.fatal === true) return true;
+  if (typeof err.message === "string" && (
+    err.message.includes("ECONNRESET") ||
+    err.message.includes("Connection lost") ||
+    err.message.includes("closed")
+  )) {
+    return true;
+  }
+  return false;
+}
+
+function wrapPoolWithRetry(pool: Pool): Pool {
+  const originalExecute = pool.execute.bind(pool);
+  const originalQuery = pool.query.bind(pool);
+  const originalGetConnection = pool.getConnection.bind(pool);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  pool.execute = (async (sql: any, values: any) => {
+    try {
+      return await originalExecute(sql, values);
+    } catch (error) {
+      if (isTransientConnectionError(error)) {
+        console.warn(`[database] Koneksi terputus (${(error as { code?: string })?.code || "ECONNRESET"}), mencoba ulang execute...`);
+        try {
+          return await originalExecute(sql, values);
+        } catch (retryError) {
+          if (isTransientConnectionError(retryError)) {
+            const global = globalThis as DatabaseGlobal;
+            delete global.untukDuniaPoolPromise;
+          }
+          throw retryError;
+        }
+      }
+      throw error;
+    }
+  }) as typeof pool.execute;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  pool.query = (async (sql: any, values: any) => {
+    try {
+      return await originalQuery(sql, values);
+    } catch (error) {
+      if (isTransientConnectionError(error)) {
+        console.warn(`[database] Koneksi terputus (${(error as { code?: string })?.code || "ECONNRESET"}), mencoba ulang query...`);
+        try {
+          return await originalQuery(sql, values);
+        } catch (retryError) {
+          if (isTransientConnectionError(retryError)) {
+            const global = globalThis as DatabaseGlobal;
+            delete global.untukDuniaPoolPromise;
+          }
+          throw retryError;
+        }
+      }
+      throw error;
+    }
+  }) as typeof pool.query;
+
+  pool.getConnection = (async () => {
+    try {
+      return await originalGetConnection();
+    } catch (error) {
+      if (isTransientConnectionError(error)) {
+        console.warn(`[database] Gangguan saat getConnection (${(error as { code?: string })?.code || "ECONNRESET"}), mencoba ulang...`);
+        return await originalGetConnection();
+      }
+      throw error;
+    }
+  }) as typeof pool.getConnection;
+
+  return pool;
+}
+
 async function initializePool(): Promise<Pool> {
   const config = getConfig();
-  const pool = mysql.createPool({
+  const rawPool = mysql.createPool({
     host: config.host,
     port: config.port,
     user: config.user,
@@ -94,10 +187,28 @@ async function initializePool(): Promise<Pool> {
     ...(config.tls ? { ssl: { rejectUnauthorized: true } } : {}),
     waitForConnections: true,
     connectionLimit: 10,
+    maxIdle: 10,
+    idleTimeout: 30000,
     queueLimit: 0,
+    connectTimeout: 10000,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
     charset: "utf8mb4",
     dateStrings: true,
   });
+
+  const poolTarget = ((rawPool as unknown as { pool?: { on?: (event: string, cb: (err: unknown) => void) => void } }).pool ?? rawPool) as unknown as {
+    on?: (event: string, cb: (err: unknown) => void) => void;
+  };
+  poolTarget.on?.("error", (err: unknown) => {
+    console.warn("[database pool] Connection error:", (err as Error)?.message || err);
+    if (isTransientConnectionError(err)) {
+      const global = globalThis as DatabaseGlobal;
+      delete global.untukDuniaPoolPromise;
+    }
+  });
+
+  const pool = wrapPoolWithRetry(rawPool);
   try {
     await runMigrations(pool);
     return pool;
@@ -182,6 +293,73 @@ async function runMigrations(pool: Pool) {
       await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
       continue;
     }
+    if (file === "013_karya_creator_details.sql") {
+      const [karyaTables] = await pool.execute<RowDataPacket[]>(`
+        SELECT TABLE_NAME AS tableName
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'karya'
+      `);
+      if (!karyaTables.length) {
+        await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
+        continue;
+      }
+      const [karyaColumns] = await pool.execute<RowDataPacket[]>(`
+        SELECT COLUMN_NAME AS columnName
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'karya'
+          AND COLUMN_NAME IN ('creator_name', 'creator_class', 'creator_batch')
+      `);
+      const hasCreatorName = karyaColumns.some((row) => row.columnName === "creator_name");
+      const hasCreatorClass = karyaColumns.some((row) => row.columnName === "creator_class");
+      const hasCreatorBatch = karyaColumns.some((row) => row.columnName === "creator_batch");
+      if (!hasCreatorName) await pool.execute("ALTER TABLE karya ADD COLUMN creator_name VARCHAR(120) NOT NULL DEFAULT '' AFTER category");
+      if (!hasCreatorClass) await pool.execute("ALTER TABLE karya ADD COLUMN creator_class VARCHAR(60) NOT NULL DEFAULT '' AFTER creator_name");
+      if (!hasCreatorBatch) await pool.execute("ALTER TABLE karya ADD COLUMN creator_batch VARCHAR(40) NOT NULL DEFAULT '' AFTER creator_class");
+      await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
+      continue;
+    }
+    if (file === "014_karya_creator_unit.sql") {
+      const [karyaTables] = await pool.execute<RowDataPacket[]>(`
+        SELECT TABLE_NAME AS tableName
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'karya'
+      `);
+      if (!karyaTables.length) {
+        await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
+        continue;
+      }
+      const [karyaColumns] = await pool.execute<RowDataPacket[]>(`
+        SELECT COLUMN_NAME AS columnName
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'karya'
+          AND COLUMN_NAME = 'creator_unit'
+      `);
+      const hasCreatorUnit = karyaColumns.some((row) => row.columnName === "creator_unit");
+      if (!hasCreatorUnit) await pool.execute("ALTER TABLE karya ADD COLUMN creator_unit VARCHAR(100) NOT NULL DEFAULT '' AFTER creator_class");
+      await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
+      continue;
+    }
+    if (file === "015_printing_color_mode.sql") {
+      const [bookingTables] = await pool.execute<RowDataPacket[]>(`
+        SELECT TABLE_NAME AS tableName
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings'
+      `);
+      if (!bookingTables.length) {
+        await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
+        continue;
+      }
+      const [bookingColumns] = await pool.execute<RowDataPacket[]>(`
+        SELECT COLUMN_NAME AS columnName
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings'
+          AND COLUMN_NAME = 'color_mode'
+      `);
+      const hasColorMode = bookingColumns.some((row) => row.columnName === "color_mode");
+      if (!hasColorMode) await pool.execute("ALTER TABLE bookings ADD COLUMN color_mode VARCHAR(50) NOT NULL DEFAULT 'Berwarna' AFTER print_total_price");
+      await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
+      continue;
+    }
 
     const sql = await readFile(path.join(directory, file), "utf8");
     for (const statement of sql.split(";").map((part) => part.trim()).filter(Boolean)) {
@@ -256,12 +434,18 @@ export async function removeCatalogItem(id: string) {
 }
 
 const karyaFields = `id, title, slug, summary, content, cover_image AS coverImage,
-  category, project_date AS projectDate, status, display_order AS displayOrder,
+  category, creator_name AS creatorName, creator_class AS creatorClass,
+  creator_unit AS creatorUnit, creator_batch AS creatorBatch,
+  project_date AS projectDate, status, display_order AS displayOrder,
   created_at AS createdAt, updated_at AS updatedAt`;
 
 function mapKarya(row: KaryaRow): KaryaItem {
   return {
     ...row,
+    creatorName: row.creatorName ? String(row.creatorName) : "",
+    creatorClass: row.creatorClass ? String(row.creatorClass) : "",
+    creatorUnit: row.creatorUnit ? String(row.creatorUnit) : "",
+    creatorBatch: row.creatorBatch ? String(row.creatorBatch) : "",
     projectDate: row.projectDate ? String(row.projectDate).slice(0, 10) : null,
     displayOrder: Number(row.displayOrder),
     createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
@@ -313,6 +497,10 @@ export async function saveKarya(input: {
   content: string;
   coverImage: string | null;
   category: string;
+  creatorName?: string;
+  creatorClass?: string;
+  creatorUnit?: string;
+  creatorBatch?: string;
   projectDate: string | null;
   status: KaryaItem["status"];
 }) {
@@ -361,21 +549,26 @@ export async function saveKarya(input: {
       await connection.execute(
         `UPDATE karya
          SET title = ?, slug = ?, summary = ?, content = ?, cover_image = ?,
-             category = ?, project_date = ?, status = ?
+             category = ?, creator_name = ?, creator_class = ?, creator_unit = ?, creator_batch = ?,
+             project_date = ?, status = ?
          WHERE id = ?`,
         [
           input.title, slug, input.summary, input.content, input.coverImage,
-          input.category, input.projectDate, input.status, existing.id,
+          input.category, input.creatorName?.trim() || "", input.creatorClass?.trim() || "",
+          input.creatorUnit?.trim() || "", input.creatorBatch?.trim() || "",
+          input.projectDate, input.status, existing.id,
         ],
       );
     } else {
       await connection.execute(
         `INSERT INTO karya
-         (id, title, slug, summary, content, cover_image, category, project_date, status, display_order)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, title, slug, summary, content, cover_image, category, creator_name, creator_class, creator_unit, creator_batch, project_date, status, display_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id, input.title, slug, input.summary, input.content, input.coverImage,
-          input.category, input.projectDate, input.status, displayOrder,
+          input.category, input.creatorName?.trim() || "", input.creatorClass?.trim() || "",
+          input.creatorUnit?.trim() || "", input.creatorBatch?.trim() || "",
+          input.projectDate, input.status, displayOrder,
         ],
       );
     }
@@ -386,6 +579,10 @@ export async function saveKarya(input: {
       item: {
         id,
         ...input,
+        creatorName: input.creatorName?.trim() || "",
+        creatorClass: input.creatorClass?.trim() || "",
+        creatorUnit: input.creatorUnit?.trim() || "",
+        creatorBatch: input.creatorBatch?.trim() || "",
         slug,
         displayOrder,
         createdAt: existing ? mapKarya(existing).createdAt : now,
@@ -461,8 +658,10 @@ function mapBooking(row: BookingRow): Booking {
     printSheets: row.printSheets === undefined ? 0 : Number(row.printSheets),
     printUnitPrice: row.printUnitPrice === undefined ? 2000 : Number(row.printUnitPrice),
     printTotalPrice: row.printTotalPrice === undefined ? 0 : Number(row.printTotalPrice),
+    colorMode: row.colorMode ?? row.color_mode ?? "Berwarna",
     whatsapp: row.whatsapp ?? "",
     printDescription: row.printDescription ?? "",
+    cancellationReason: row.cancellationReason ?? "",
   };
 }
 
@@ -471,7 +670,9 @@ const bookingFields = `code, name, phone, email, address, problem, mode, media,
   service_type AS serviceType, class_name AS className, major,
   print_sheets AS printSheets, print_unit_price AS printUnitPrice,
   print_total_price AS printTotalPrice,
-  whatsapp, print_description AS printDescription`;
+  color_mode AS colorMode,
+  whatsapp, print_description AS printDescription,
+  cancellation_reason AS cancellationReason`;
 
 export async function listBookings() {
   const [rows] = await (await getPool()).query<BookingRow[]>(`SELECT ${bookingFields} FROM bookings ORDER BY created_at DESC`);
@@ -499,9 +700,9 @@ export async function createBooking(booking: Booking) {
     `INSERT INTO bookings (
        code, name, phone, email, address, problem, mode, media, created_at, status,
        service_type, class_name, major, whatsapp, print_description,
-       print_sheets, print_unit_price, print_total_price
+       print_sheets, print_unit_price, print_total_price, color_mode, cancellation_reason
      )
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       booking.code, booking.name, booking.phone, booking.email, booking.address,
       booking.problem, booking.mode, JSON.stringify(booking.media),
@@ -509,11 +710,13 @@ export async function createBooking(booking: Booking) {
       booking.serviceType ?? "general",
       booking.className ?? "",
       booking.major ?? "",
+      booking.whatsapp ?? booking.phone ?? "",
+      booking.printDescription ?? "",
       booking.printSheets ?? 0,
       booking.printUnitPrice ?? 2000,
       booking.printTotalPrice ?? 0,
-      booking.whatsapp ?? booking.phone ?? "",
-      booking.printDescription ?? "",
+      booking.colorMode ?? "Berwarna",
+      booking.cancellationReason ?? "",
     ],
   );
   return booking;
@@ -700,7 +903,7 @@ export async function listContactMessages(limit = 200): Promise<ContactMessage[]
 
 export async function listFinanceTransactions(limit = 500): Promise<FinanceLedger> {
   const pool = await getPool();
-  const [rows] = await pool.execute<FinanceTransactionRow[]>(
+  const [rows] = await pool.query<FinanceTransactionRow[]>(
     `SELECT id, type, amount, description, attachment, created_at AS createdAt
      FROM finance_transactions ORDER BY created_at DESC, id DESC LIMIT ?`,
     [limit],
@@ -743,6 +946,43 @@ export async function createFinanceTransaction(
   return { ...input, id: Number(result.insertId), createdAt: createdAt.toISOString() };
 }
 
+export async function updateFinanceTransaction(
+  id: number,
+  input: {
+    type?: FinanceTransaction["type"];
+    amount: number;
+    description: string;
+    attachment?: string | null;
+  },
+): Promise<FinanceTransaction | null> {
+  const pool = await getPool();
+  const [rows] = await pool.execute<FinanceTransactionRow[]>(
+    "SELECT id, type, amount, description, attachment, created_at AS createdAt FROM finance_transactions WHERE id = ? LIMIT 1",
+    [id],
+  );
+  if (!rows.length) return null;
+  const existing = rows[0];
+
+  const type = input.type ?? existing.type;
+  const amount = input.amount;
+  const description = input.description;
+  const attachment = input.attachment !== undefined ? input.attachment : existing.attachment;
+
+  await pool.execute<ResultSetHeader>(
+    "UPDATE finance_transactions SET type = ?, amount = ?, description = ?, attachment = ? WHERE id = ?",
+    [type, amount, description, attachment, id],
+  );
+
+  return {
+    id,
+    type,
+    amount,
+    description,
+    attachment,
+    createdAt: typeof existing.createdAt === "string" ? existing.createdAt : new Date(existing.createdAt).toISOString(),
+  };
+}
+
 export async function hasFinanceAttachment(filename: string) {
   const [rows] = await (await getPool()).execute<RowDataPacket[]>(
     "SELECT id FROM finance_transactions WHERE attachment = ? LIMIT 1",
@@ -751,10 +991,25 @@ export async function hasFinanceAttachment(filename: string) {
   return rows.length > 0;
 }
 
-export async function changeBookingStatus(code: string, status: Booking["status"]) {
+export async function changeBookingStatus(
+  code: string,
+  status: Booking["status"],
+  cancellationReason?: string,
+) {
   const pool = await getPool();
-  const [result] = await pool.execute<ResultSetHeader>("UPDATE bookings SET status = ? WHERE code = ?", [status, code]);
-  if (result.affectedRows > 0) return true;
+  if (cancellationReason !== undefined) {
+    const [result] = await pool.execute<ResultSetHeader>(
+      "UPDATE bookings SET status = ?, cancellation_reason = ? WHERE code = ?",
+      [status, cancellationReason.slice(0, 500), code],
+    );
+    if (result.affectedRows > 0) return true;
+  } else {
+    const [result] = await pool.execute<ResultSetHeader>(
+      "UPDATE bookings SET status = ? WHERE code = ?",
+      [status, code],
+    );
+    if (result.affectedRows > 0) return true;
+  }
   const [rows] = await pool.execute<RowDataPacket[]>("SELECT code FROM bookings WHERE code = ?", [code]);
   return rows.length > 0;
 }
@@ -763,7 +1018,7 @@ export async function getDashboardSummary() {
   const pool = await getPool();
   const [totals] = await pool.query<RowDataPacket[]>(`
     SELECT COUNT(*) AS bookings,
-      SUM(CASE WHEN status != 'Selesai' THEN 1 ELSE 0 END) AS openBookings,
+      SUM(CASE WHEN status != 'Selesai' AND status != 'Dibatalkan' THEN 1 ELSE 0 END) AS openBookings,
       SUM(CASE WHEN status = 'Selesai' THEN 1 ELSE 0 END) AS completedBookings
     FROM bookings
   `);

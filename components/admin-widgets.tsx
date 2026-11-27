@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronRight, ClipboardList, ExternalLink, Grid2X2, ImagePlus, List, LoaderCircle, MapPin, Package, Pencil, Settings2, Trash2, X } from "lucide-react";
-import { formatRupiah, type Booking, type BookingCustomerDetails, type CatalogItem, type CatalogOrder, type CatalogOrderCustomerDetails } from "@/lib/data";
+import Image from "next/image";
+import { ArrowUpRight, ChevronRight, ClipboardList, ExternalLink, Grid2X2, ImagePlus, List, LoaderCircle, MapPin, Package, Paperclip, Pencil, Printer, Settings2, Trash2, X } from "lucide-react";
+import { formatRupiah, getBookingFileColorMode, type Booking, type BookingCustomerDetails, type CatalogItem, type CatalogOrder, type CatalogOrderCustomerDetails } from "@/lib/data";
 import { editBookingCustomer, editCatalogOrder } from "@/lib/api";
+import { printDirectImage } from "@/lib/print-direct";
 import { DataTable, EmptyState, StatusBadge } from "@/components/admin-ui";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -21,6 +23,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { CancelBookingDialog } from "@/components/cancel-booking-dialog";
 
 export function BookingTable({
   bookings,
@@ -31,13 +34,14 @@ export function BookingTable({
   emptyDescription = "Permintaan service yang masuk akan tampil di sini.",
 }: {
   bookings: Booking[];
-  onStatusChange: (code: string, status: Booking["status"]) => void;
+  onStatusChange: (code: string, status: Booking["status"], cancellationReason?: string) => Promise<void> | void;
   onBookingChange: (booking: Booking) => void;
   isLoading?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
 }) {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [cancellingBooking, setCancellingBooking] = useState<Booking | null>(null);
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [customerDraft, setCustomerDraft] = useState<BookingCustomerDetails | null>(null);
   const [customerSaving, setCustomerSaving] = useState(false);
@@ -113,9 +117,13 @@ export function BookingTable({
               <TableCell>
                 <div className="booking-status-control">
                   <Select value={booking.status} onValueChange={(value) => {
+                    if (value === "Dibatalkan") {
+                      setCancellingBooking(booking);
+                      return;
+                    }
                     if (value === "Menunggu" || value === "Dikonfirmasi" || value === "Selesai") onStatusChange(booking.code, value);
                   }}>
-                    <SelectTrigger className={`booking-status-select ${booking.status === "Menunggu" ? "waiting" : booking.status === "Dikonfirmasi" ? "confirmed" : "completed"}`} aria-label={`Ubah status booking ${booking.code}`}>
+                    <SelectTrigger className={`booking-status-select ${booking.status === "Menunggu" ? "waiting" : booking.status === "Dikonfirmasi" ? "confirmed" : booking.status === "Dibatalkan" ? "cancelled" : "completed"}`} aria-label={`Ubah status booking ${booking.code}`}>
                       <span className="booking-status-select-dot" aria-hidden="true" />
                       <SelectValue />
                     </SelectTrigger>
@@ -123,6 +131,7 @@ export function BookingTable({
                       <SelectItem value="Menunggu">Menunggu</SelectItem>
                       <SelectItem value="Dikonfirmasi">Dikonfirmasi</SelectItem>
                       <SelectItem value="Selesai">Selesai</SelectItem>
+                      <SelectItem value="Dibatalkan">Dibatalkan</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -197,6 +206,12 @@ export function BookingTable({
               </SheetHeader>
               <div className="admin-detail-sheet-content">
                 <div className="admin-detail-status"><span>Status booking</span><StatusBadge status={selectedBooking.status} /></div>
+                {selectedBooking.status === "Dibatalkan" && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200 my-2">
+                    <p className="font-bold mb-1">Pesanan Dibatalkan</p>
+                    <p className="leading-relaxed"><span className="font-semibold">Alasan:</span> {selectedBooking.cancellationReason || "Tidak ada alasan spesifik"}</p>
+                  </div>
+                )}
                 <dl className="admin-detail-facts">
                   {selectedBooking.serviceType === "printing" ? (
                     <>
@@ -204,9 +219,10 @@ export function BookingTable({
                       <div><dt>Kelas</dt><dd>{selectedBooking.className || "-"}</dd></div>
                       <div><dt>Jurusan</dt><dd>{selectedBooking.major || "-"}</dd></div>
                       <div><dt>Nomor WhatsApp</dt><dd>{selectedBooking.whatsapp || "-"}</dd></div>
+                      <div><dt>Jenis warna</dt><dd><strong>{selectedBooking.colorMode || "Berwarna"}</strong></dd></div>
                       <div><dt>Deskripsi tambahan</dt><dd>{selectedBooking.printDescription || "Tidak ada"}</dd></div>
                       <div><dt>Jumlah lembar</dt><dd>{selectedBooking.printSheets ?? 0} lembar</dd></div>
-                      <div><dt>Harga per lembar</dt><dd>{formatRupiah(selectedBooking.printUnitPrice ?? 2000)}</dd></div>
+                      <div><dt>Harga per lembar</dt><dd>{formatRupiah(selectedBooking.printUnitPrice ?? (selectedBooking.colorMode === "Tidak Berwarna" ? 1000 : 2000))}</dd></div>
                       <div><dt>Total printing</dt><dd>{formatRupiah(selectedBooking.printTotalPrice ?? 0)}</dd></div>
                       <div><dt>Waktu permintaan</dt><dd>{new Date(selectedBooking.createdAt).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })}</dd></div>
                       <div><dt>File printing</dt><dd>-</dd></div>
@@ -228,9 +244,17 @@ export function BookingTable({
                     <div className="printing-admin-files">
                       {selectedBooking.media.map((source, index) => {
                         const isImage = /\.(jpg|jpeg|png)$/i.test(source);
+                        const fileColorMode = getBookingFileColorMode(selectedBooking, index);
                         return (
                           <div className="printing-admin-file" key={source}>
-                            {isImage ? <a href={source} target="_blank" rel="noreferrer"><img src={source} alt={`Preview file printing ${index + 1}`} /></a> : <a href={source} target="_blank" rel="noreferrer" className="printing-file-placeholder">File {index + 1}</a>}
+                            <h6 className="printing-admin-file-heading">
+                              <span>File {index + 1}</span>
+                              <span>·</span>
+                              <span className={fileColorMode === "Tidak Berwarna" ? "text-slate-500" : "text-blue-600"}>
+                                {fileColorMode}
+                              </span>
+                            </h6>
+                            {isImage ? <a href={source} target="_blank" rel="noreferrer"><Image src={source} alt={`Preview file printing ${index + 1}`} width={240} height={180} sizes="240px" /></a> : <a href={source} target="_blank" rel="noreferrer" className="printing-file-placeholder">File {index + 1}</a>}
                             <a href={source} download>Unduh file {index + 1}</a>
                           </div>
                         );
@@ -251,6 +275,431 @@ export function BookingTable({
           )}
         </SheetContent>
       </Sheet>
+
+      <CancelBookingDialog
+        booking={cancellingBooking}
+        open={cancellingBooking !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancellingBooking(null);
+        }}
+        onConfirmCancel={async (code, reason) => {
+          await onStatusChange(code, "Dibatalkan", reason);
+          setCancellingBooking(null);
+          if (selectedBooking?.code === code) {
+            setSelectedBooking((prev) => prev ? { ...prev, status: "Dibatalkan", cancellationReason: reason } : null);
+          }
+        }}
+      />
+    </>
+  );
+}
+
+export function PrintingTable({
+  bookings,
+  onStatusChange,
+  onBookingChange,
+  isLoading = false,
+  emptyTitle = "Belum ada antrean printing",
+  emptyDescription = "Pesanan cetak dokumen yang masuk akan tampil di sini.",
+}: {
+  bookings: Booking[];
+  onStatusChange: (code: string, status: Booking["status"], cancellationReason?: string) => Promise<void> | void;
+  onBookingChange: (booking: Booking) => void;
+  isLoading?: boolean;
+  emptyTitle?: string;
+  emptyDescription?: string;
+}) {
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [cancellingBooking, setCancellingBooking] = useState<Booking | null>(null);
+  const [printOverlayBooking, setPrintOverlayBooking] = useState<Booking | null>(null);
+  const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
+  const [customerDraft, setCustomerDraft] = useState<BookingCustomerDetails | null>(null);
+  const [customerSaving, setCustomerSaving] = useState(false);
+  const [customerError, setCustomerError] = useState("");
+
+  function openBooking(booking: Booking) {
+    setSelectedBooking(booking);
+  }
+
+  function startEditingCustomer(booking: Booking) {
+    setEditingBooking(booking);
+    setCustomerDraft({
+      name: booking.name,
+      phone: booking.phone,
+      email: booking.email,
+      address: booking.address,
+    });
+    setCustomerError("");
+  }
+
+  async function saveCustomer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingBooking || !customerDraft) return;
+    setCustomerSaving(true);
+    setCustomerError("");
+    try {
+      const updatedBooking = await editBookingCustomer(editingBooking.code, {
+        name: customerDraft.name.trim(),
+        phone: customerDraft.phone.trim(),
+        email: customerDraft.email.trim(),
+        address: customerDraft.address.trim(),
+      });
+      if (selectedBooking?.code === updatedBooking.code) setSelectedBooking(updatedBooking);
+      setEditingBooking(null);
+      setCustomerDraft(null);
+      onBookingChange(updatedBooking);
+    } catch (error) {
+      setCustomerError(error instanceof Error ? error.message : "Data pelanggan gagal disimpan.");
+    } finally {
+      setCustomerSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <DataTable className="admin-table printing-table">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="printing-th-customer">Pelanggan</TableHead>
+            <TableHead className="printing-th-class">Kelas & Jurusan</TableHead>
+            <TableHead className="printing-th-spec">Spesifikasi Cetak</TableHead>
+            <TableHead className="printing-th-date">Waktu Masuk</TableHead>
+            <TableHead className="printing-th-status">Status</TableHead>
+            <TableHead className="printing-th-actions text-right"><span className="sr-only">Aksi</span></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isLoading && Array.from({ length: 4 }, (_, index) => (
+            <TableRow key={`loading-printing-${index}`}>
+              {Array.from({ length: 6 }, (_, cell) => <TableCell key={cell}><Skeleton className="admin-table-skeleton" /></TableCell>)}
+            </TableRow>
+          ))}
+          {!isLoading && bookings.map((booking) => (
+            <TableRow key={booking.code}>
+              <TableCell className="printing-td-customer">
+                <div className="booking-customer">
+                  <strong>{booking.name}</strong>
+                  <span>{booking.whatsapp || booking.phone}</span>
+                  <code>{booking.code}</code>
+                </div>
+              </TableCell>
+              <TableCell className="printing-td-class">
+                <div className="printing-education">
+                  <strong>{booking.className || "-"}</strong>
+                  <span className="admin-table-secondary">{booking.major || "-"}</span>
+                </div>
+              </TableCell>
+              <TableCell className="printing-td-spec">
+                <div className="printing-spec">
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                    <strong>{booking.printSheets ?? 0} lembar</strong>
+                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold ${
+                      booking.colorMode === "Tidak Berwarna"
+                        ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                        : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800"
+                    }`}>
+                      {booking.colorMode || "Berwarna"}
+                    </span>
+                    {booking.media.length > 0 && (
+                      <span className="printing-files-badge">{booking.media.length} berkas</span>
+                    )}
+                  </div>
+                  <span className="admin-table-secondary font-medium">{formatRupiah(booking.printTotalPrice ?? 0)}</span>
+                  {booking.printDescription && (
+                    <span className="admin-table-secondary text-xs line-clamp-2" title={booking.printDescription}>
+                      {booking.printDescription}
+                    </span>
+                  )}
+                </div>
+              </TableCell>
+              <TableCell className="date-cell printing-td-date">
+                <div className="printing-date-cell">
+                  <span className="printing-date-day">
+                    {new Date(booking.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+                  </span>
+                  <span className="printing-date-time">
+                    {new Date(booking.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB
+                  </span>
+                </div>
+              </TableCell>
+              <TableCell className="printing-td-status">
+                <div className="booking-status-control">
+                  <Select value={booking.status} onValueChange={(value) => {
+                    if (value === "Dibatalkan") {
+                      setCancellingBooking(booking);
+                      return;
+                    }
+                    if (value === "Menunggu" || value === "Dikonfirmasi" || value === "Siap diambil" || value === "Selesai") onStatusChange(booking.code, value);
+                  }}>
+                    <SelectTrigger className={`booking-status-select ${booking.status === "Menunggu" ? "waiting" : booking.status === "Dikonfirmasi" ? "confirmed" : booking.status === "Siap diambil" ? "ready" : booking.status === "Dibatalkan" ? "cancelled" : "completed"}`} aria-label={`Ubah status printing ${booking.code}`}>
+                      <span className="booking-status-select-dot" aria-hidden="true" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Menunggu">Menunggu</SelectItem>
+                      <SelectItem value="Dikonfirmasi">Dikonfirmasi</SelectItem>
+                      <SelectItem value="Siap diambil">Siap diambil</SelectItem>
+                      <SelectItem value="Selesai">Selesai</SelectItem>
+                      <SelectItem value="Dibatalkan">Dibatalkan</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </TableCell>
+              <TableCell className="printing-td-actions text-right">
+                <div className="booking-row-actions">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="printing-device-action"
+                    onClick={() => setPrintOverlayBooking(booking)}
+                    title="Buka pratinjau berkas dan opsi cetak"
+                    aria-label={`Print dokumen ${booking.code} ke device`}
+                  >
+                    <Printer size={13} />
+                    <span>Print</span>
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" className="booking-edit-button" onClick={() => startEditingCustomer(booking)} aria-label={`Edit data ${booking.code}`}>
+                    <Pencil size={13} />
+                    <span>Edit</span>
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" className="booking-detail-button" onClick={() => openBooking(booking)} aria-label={`Lihat detail ${booking.code}`}>
+                    <span>Detail</span>
+                    <ArrowUpRight size={14} />
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+          {!isLoading && !bookings.length && (
+            <TableRow><TableCell colSpan={6}><EmptyState icon={<Printer size={20} />} title={emptyTitle} description={emptyDescription} /></TableCell></TableRow>
+          )}
+        </TableBody>
+      </DataTable>
+
+      <Dialog open={editingBooking !== null} onOpenChange={(open) => {
+        if (!open && customerSaving) return;
+        if (!open) {
+          setEditingBooking(null);
+          setCustomerDraft(null);
+          setCustomerError("");
+        }
+      }}>
+        <DialogContent className="booking-edit-dialog">
+          {editingBooking && customerDraft && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Edit data pelanggan printing</DialogTitle>
+                <DialogDescription>
+                  Kode booking <code>{editingBooking.code}</code> tetap dan tidak dapat diubah.
+                </DialogDescription>
+              </DialogHeader>
+              <form className="booking-customer-edit-form" onSubmit={(event) => void saveCustomer(event)}>
+                <div className="booking-customer-edit-fields">
+                  <Label htmlFor="printing-customer-name">Nama pelanggan</Label>
+                  <Input id="printing-customer-name" value={customerDraft.name} maxLength={100} onChange={(event) => setCustomerDraft({ ...customerDraft, name: event.target.value })} required />
+                  <Label htmlFor="printing-customer-phone">Nomor telepon / WhatsApp</Label>
+                  <Input id="printing-customer-phone" type="tel" value={customerDraft.phone} maxLength={25} onChange={(event) => setCustomerDraft({ ...customerDraft, phone: event.target.value })} required />
+                  <Label htmlFor="printing-customer-email">Email</Label>
+                  <Input id="printing-customer-email" type="email" value={customerDraft.email} maxLength={160} onChange={(event) => setCustomerDraft({ ...customerDraft, email: event.target.value })} />
+                  <Label htmlFor="printing-customer-address">Catatan / Alamat</Label>
+                  <Textarea id="printing-customer-address" value={customerDraft.address} maxLength={400} rows={3} onChange={(event) => setCustomerDraft({ ...customerDraft, address: event.target.value })} required />
+                </div>
+                {customerError && <p className="booking-customer-edit-error" role="alert">{customerError}</p>}
+                <DialogFooter className="booking-customer-edit-actions">
+                  <Button type="button" variant="outline" disabled={customerSaving} onClick={() => { setEditingBooking(null); setCustomerDraft(null); setCustomerError(""); }}>Batal</Button>
+                  <Button type="submit" className="button button-dark" disabled={customerSaving}>
+                    {customerSaving ? <><LoaderCircle size={15} className="booking-save-spinner" />Menyimpan...</> : "Simpan perubahan"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Sheet open={selectedBooking !== null} onOpenChange={(open) => {
+        if (!open) setSelectedBooking(null);
+      }}>
+        <SheetContent side="right" className="admin-detail-sheet">
+          {selectedBooking && (
+            <>
+              <SheetHeader className="admin-detail-sheet-header">
+                <span className="admin-eyebrow">DETAIL BOOKING PRINTING</span>
+                <SheetTitle>{selectedBooking.name}</SheetTitle>
+                <SheetDescription><code>{selectedBooking.code}</code></SheetDescription>
+              </SheetHeader>
+              <div className="admin-detail-sheet-content">
+                <div className="admin-detail-status">
+                  <span>Status proses</span>
+                  <StatusBadge status={selectedBooking.status} />
+                </div>
+
+                {selectedBooking.status === "Dibatalkan" && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200 my-2">
+                    <p className="font-bold mb-1">Pesanan Dibatalkan</p>
+                    <p className="leading-relaxed"><span className="font-semibold">Alasan:</span> {selectedBooking.cancellationReason || "Tidak ada alasan spesifik"}</p>
+                  </div>
+                )}
+
+                <dl className="admin-detail-facts">
+                  <div><dt>Kelas</dt><dd>{selectedBooking.className || "-"}</dd></div>
+                  <div><dt>Jurusan</dt><dd>{selectedBooking.major || "-"}</dd></div>
+                  <div><dt>WhatsApp</dt><dd>{selectedBooking.whatsapp || selectedBooking.phone || "-"}</dd></div>
+                  <div><dt>Jenis Warna</dt><dd><strong className={selectedBooking.colorMode === "Tidak Berwarna" ? "text-slate-600 dark:text-slate-300" : "text-emerald-600 dark:text-emerald-400"}>{selectedBooking.colorMode || "Berwarna"}</strong></dd></div>
+                  <div><dt>Jumlah lembar</dt><dd>{selectedBooking.printSheets ?? 0} lembar</dd></div>
+                  <div><dt>Biaya per lembar</dt><dd>{formatRupiah(selectedBooking.printUnitPrice ?? (selectedBooking.colorMode === "Tidak Berwarna" ? 1000 : 2000))}</dd></div>
+                  <div><dt>Total biaya</dt><dd><strong>{formatRupiah(selectedBooking.printTotalPrice ?? 0)}</strong></dd></div>
+                  <div><dt>Deskripsi cetak</dt><dd>{selectedBooking.printDescription || "Tidak ada catatan khusus"}</dd></div>
+                  <div><dt>Waktu pengajuan</dt><dd>{new Date(selectedBooking.createdAt).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })}</dd></div>
+                </dl>
+
+                {selectedBooking.media.length > 0 && (
+                  <div className="admin-detail-media">
+                    <h3>Berkas Cetak ({selectedBooking.media.length} file)</h3>
+                    <div className="printing-admin-files">
+                      {selectedBooking.media.map((source, index) => {
+                        const isImage = /\.(jpg|jpeg|png|webp)$/i.test(source);
+                        const fileColorMode = getBookingFileColorMode(selectedBooking, index);
+                        return (
+                          <div className="printing-admin-file" key={source}>
+                            <h6 className="printing-admin-file-heading">
+                              <span>File {index + 1}</span>
+                              <span>·</span>
+                              <span className={fileColorMode === "Tidak Berwarna" ? "text-slate-500" : "text-blue-600"}>
+                                {fileColorMode}
+                              </span>
+                            </h6>
+                            {isImage ? (
+                              <Image src={source} alt={`Berkas printing ${index + 1}`} width={240} height={180} sizes="240px" />
+                            ) : (
+                              <div className="printing-file-placeholder">
+                                Berkas {index + 1}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="admin-detail-sheet-footer">
+                  <ButtonLink href={`/admin/page/booking/${encodeURIComponent(selectedBooking.code)}/detail`} className="button button-outline w-full">
+                    Buka halaman detail staf
+                  </ButtonLink>
+                </div>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <Dialog open={printOverlayBooking !== null} onOpenChange={(open) => {
+        if (!open) setPrintOverlayBooking(null);
+      }}>
+        <DialogContent className="printing-direct-dialog">
+          {printOverlayBooking && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-base font-semibold">Cetak Berkas</DialogTitle>
+                <DialogDescription className="text-xs">
+                  {printOverlayBooking.name} · <code>{printOverlayBooking.code}</code> ({printOverlayBooking.printSheets ?? 1} lembar)
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="printing-direct-content">
+                {printOverlayBooking.media.length === 0 ? (
+                  <p className="printing-overlay-empty">Tidak ada berkas yang diunggah.</p>
+                ) : (
+                  <div className="printing-direct-files">
+                    {printOverlayBooking.media.map((source, index) => {
+                      const isImage = /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(source) || source.startsWith("data:image/");
+                      const fileColorMode = getBookingFileColorMode(printOverlayBooking, index);
+                      return (
+                        <div className="printing-direct-item" key={source}>
+                          <div className="printing-direct-item-header">
+                            <h6 className="printing-direct-file-title">
+                              <span>File {index + 1}</span>
+                              <span className="printing-direct-dot">·</span>
+                              <span className={`printing-direct-color-badge ${fileColorMode === "Tidak Berwarna" ? "bw" : "color"}`}>
+                                {fileColorMode}
+                              </span>
+                            </h6>
+                          </div>
+                          <div className="printing-direct-card">
+                            <a
+                              href={source}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="printing-hover-preview"
+                              title="Klik untuk membuka pratinjau gambar penuh"
+                              aria-label={`Buka pratinjau berkas ${index + 1}`}
+                            >
+                              {isImage ? (
+                                <Image
+                                  src={source}
+                                  alt={`Berkas cetak ${index + 1} (${fileColorMode})`}
+                                  width={360}
+                                  height={220}
+                                  className="printing-direct-image"
+                                />
+                              ) : (
+                                <div className="printing-direct-doc">
+                                  <Paperclip size={32} />
+                                  <span>Dokumen PDF / Berkas</span>
+                                </div>
+                              )}
+                              <div className="printing-hover-overlay">
+                                <ExternalLink size={18} />
+                                <span>Klik untuk pratinjau foto</span>
+                              </div>
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="printing-direct-actions">
+                <Button
+                  type="button"
+                  className="button button-blue w-full font-semibold"
+                  disabled={printOverlayBooking.media.length === 0}
+                  onClick={() => printDirectImage(printOverlayBooking.media)}
+                >
+                  <Printer size={16} /> Print Sekarang
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full text-xs text-muted-foreground"
+                  onClick={() => setPrintOverlayBooking(null)}
+                >
+                  Tutup
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <CancelBookingDialog
+        booking={cancellingBooking}
+        open={cancellingBooking !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancellingBooking(null);
+        }}
+        onConfirmCancel={async (code, reason) => {
+          await onStatusChange(code, "Dibatalkan", reason);
+          setCancellingBooking(null);
+          if (selectedBooking?.code === code) {
+            setSelectedBooking((prev) => prev ? { ...prev, status: "Dibatalkan", cancellationReason: reason } : null);
+          }
+        }}
+      />
     </>
   );
 }
