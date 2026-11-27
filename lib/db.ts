@@ -18,6 +18,7 @@ type KaryaRow = RowDataPacket & {
   coverImage: string | null;
   category: string;
   creatorName?: string;
+  creatorTeam?: string;
   creatorClass?: string;
   creatorUnit?: string;
   creatorBatch?: string;
@@ -100,13 +101,16 @@ function isTransientConnectionError(error: unknown): boolean {
     "EPIPE",
     "ECONNREFUSED",
     "PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR",
+    "ER_NO_DB_ERROR",
+    "ER_BAD_DB_ERROR",
   ]);
   if (err.code && transientCodes.has(err.code)) return true;
-  if (err.errno === -4077 || err.errno === -4078) return true;
+  if (err.errno === 1046 || err.errno === 1049 || err.errno === -4077 || err.errno === -4078) return true;
   if (err.syscall === "read" && err.fatal === true) return true;
   if (typeof err.message === "string" && (
     err.message.includes("ECONNRESET") ||
     err.message.includes("Connection lost") ||
+    err.message.includes("No database selected") ||
     err.message.includes("closed")
   )) {
     return true;
@@ -125,14 +129,12 @@ function wrapPoolWithRetry(pool: Pool): Pool {
       return await originalExecute(sql, values);
     } catch (error) {
       if (isTransientConnectionError(error)) {
-        console.warn(`[database] Koneksi terputus (${(error as { code?: string })?.code || "ECONNRESET"}), mencoba ulang execute...`);
+        console.warn(`[database] Gangguan koneksi (${(error as { code?: string })?.code || "RECONNECT"}), mereset pool & mencoba ulang...`);
+        const global = globalThis as DatabaseGlobal;
+        delete global.untukDuniaPoolPromise;
         try {
           return await originalExecute(sql, values);
         } catch (retryError) {
-          if (isTransientConnectionError(retryError)) {
-            const global = globalThis as DatabaseGlobal;
-            delete global.untukDuniaPoolPromise;
-          }
           throw retryError;
         }
       }
@@ -146,14 +148,12 @@ function wrapPoolWithRetry(pool: Pool): Pool {
       return await originalQuery(sql, values);
     } catch (error) {
       if (isTransientConnectionError(error)) {
-        console.warn(`[database] Koneksi terputus (${(error as { code?: string })?.code || "ECONNRESET"}), mencoba ulang query...`);
+        console.warn(`[database] Gangguan koneksi (${(error as { code?: string })?.code || "RECONNECT"}), mereset pool & mencoba ulang...`);
+        const global = globalThis as DatabaseGlobal;
+        delete global.untukDuniaPoolPromise;
         try {
           return await originalQuery(sql, values);
         } catch (retryError) {
-          if (isTransientConnectionError(retryError)) {
-            const global = globalThis as DatabaseGlobal;
-            delete global.untukDuniaPoolPromise;
-          }
           throw retryError;
         }
       }
@@ -211,6 +211,7 @@ async function initializePool(): Promise<Pool> {
   const pool = wrapPoolWithRetry(rawPool);
   try {
     await runMigrations(pool);
+    await ensureEssentialColumns(pool);
     return pool;
   } catch (error) {
     await pool.end();
@@ -367,6 +368,21 @@ async function runMigrations(pool: Pool) {
     }
     await pool.execute("INSERT INTO schema_migrations (version) VALUES (?)", [file]);
   }
+
+  // Pastikan kolom password_plain tersedia pada tabel admin_users
+  try {
+    const [adminCols] = await pool.execute<RowDataPacket[]>(`
+      SELECT COLUMN_NAME AS columnName
+      FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'admin_users'
+        AND COLUMN_NAME = 'password_plain'
+    `);
+    if (!adminCols.length) {
+      await pool.execute("ALTER TABLE admin_users ADD COLUMN password_plain VARCHAR(255) NOT NULL DEFAULT '' AFTER password_hash");
+    }
+  } catch {
+    // Abaikan jika tabel belum ada atau permission terbatas
+  }
 }
 
 function getErrorMessage(error: unknown) {
@@ -434,15 +450,16 @@ export async function removeCatalogItem(id: string) {
 }
 
 const karyaFields = `id, title, slug, summary, content, cover_image AS coverImage,
-  category, creator_name AS creatorName, creator_class AS creatorClass,
-  creator_unit AS creatorUnit, creator_batch AS creatorBatch,
-  project_date AS projectDate, status, display_order AS displayOrder,
-  created_at AS createdAt, updated_at AS updatedAt`;
+  category, creator_name AS creatorName, creator_team AS creatorTeam,
+  creator_class AS creatorClass, creator_unit AS creatorUnit,
+  creator_batch AS creatorBatch, project_date AS projectDate, status,
+  display_order AS displayOrder, created_at AS createdAt, updated_at AS updatedAt`;
 
 function mapKarya(row: KaryaRow): KaryaItem {
   return {
     ...row,
     creatorName: row.creatorName ? String(row.creatorName) : "",
+    creatorTeam: row.creatorTeam ? String(row.creatorTeam) : "",
     creatorClass: row.creatorClass ? String(row.creatorClass) : "",
     creatorUnit: row.creatorUnit ? String(row.creatorUnit) : "",
     creatorBatch: row.creatorBatch ? String(row.creatorBatch) : "",
@@ -498,6 +515,7 @@ export async function saveKarya(input: {
   coverImage: string | null;
   category: string;
   creatorName?: string;
+  creatorTeam?: string;
   creatorClass?: string;
   creatorUnit?: string;
   creatorBatch?: string;
@@ -549,26 +567,26 @@ export async function saveKarya(input: {
       await connection.execute(
         `UPDATE karya
          SET title = ?, slug = ?, summary = ?, content = ?, cover_image = ?,
-             category = ?, creator_name = ?, creator_class = ?, creator_unit = ?, creator_batch = ?,
+             category = ?, creator_name = ?, creator_team = ?, creator_class = ?, creator_unit = ?, creator_batch = ?,
              project_date = ?, status = ?
          WHERE id = ?`,
         [
           input.title, slug, input.summary, input.content, input.coverImage,
-          input.category, input.creatorName?.trim() || "", input.creatorClass?.trim() || "",
-          input.creatorUnit?.trim() || "", input.creatorBatch?.trim() || "",
-          input.projectDate, input.status, existing.id,
+          input.category, input.creatorName?.trim() || "", input.creatorTeam?.trim() || "",
+          input.creatorClass?.trim() || "", input.creatorUnit?.trim() || "",
+          input.creatorBatch?.trim() || "", input.projectDate, input.status, existing.id,
         ],
       );
     } else {
       await connection.execute(
         `INSERT INTO karya
-         (id, title, slug, summary, content, cover_image, category, creator_name, creator_class, creator_unit, creator_batch, project_date, status, display_order)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, title, slug, summary, content, cover_image, category, creator_name, creator_team, creator_class, creator_unit, creator_batch, project_date, status, display_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id, input.title, slug, input.summary, input.content, input.coverImage,
-          input.category, input.creatorName?.trim() || "", input.creatorClass?.trim() || "",
-          input.creatorUnit?.trim() || "", input.creatorBatch?.trim() || "",
-          input.projectDate, input.status, displayOrder,
+          input.category, input.creatorName?.trim() || "", input.creatorTeam?.trim() || "",
+          input.creatorClass?.trim() || "", input.creatorUnit?.trim() || "",
+          input.creatorBatch?.trim() || "", input.projectDate, input.status, displayOrder,
         ],
       );
     }
@@ -580,6 +598,7 @@ export async function saveKarya(input: {
         id,
         ...input,
         creatorName: input.creatorName?.trim() || "",
+        creatorTeam: input.creatorTeam?.trim() || "",
         creatorClass: input.creatorClass?.trim() || "",
         creatorUnit: input.creatorUnit?.trim() || "",
         creatorBatch: input.creatorBatch?.trim() || "",
@@ -888,7 +907,7 @@ export async function createContactMessage(
 }
 
 export async function listContactMessages(limit = 200): Promise<ContactMessage[]> {
-  const [rows] = await (await getPool()).execute<ContactMessageRow[]>(
+  const [rows] = await (await getPool()).query<ContactMessageRow[]>(
     `SELECT id, name, contact_method AS contactMethod, contact_value AS contactValue,
             message, created_at AS createdAt
      FROM contact_messages ORDER BY created_at DESC LIMIT ?`,
@@ -1054,7 +1073,7 @@ export async function recordAdminLogin(input: {
 }
 
 export async function listAdminLoginHistory(limit = 100): Promise<AdminLoginHistory[]> {
-  const [rows] = await (await getPool()).execute<RowDataPacket[]>(
+  const [rows] = await (await getPool()).query<RowDataPacket[]>(
     `SELECT id, username, ip_address AS ipAddress, user_agent AS userAgent,
             success, created_at AS createdAt
      FROM admin_login_history ORDER BY created_at DESC LIMIT ?`,
@@ -1068,4 +1087,657 @@ export async function listAdminLoginHistory(limit = 100): Promise<AdminLoginHist
     success: Boolean(row.success),
     createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
   }));
+}
+
+export type AdminRole = "superadmin" | "admin_tefa";
+export type AdminStatus = "active" | "blocked";
+
+export interface AdminUserRecord {
+  id: number;
+  username: string;
+  passwordHash: string;
+  passwordPlain: string;
+  role: AdminRole;
+  className: string;
+  status: AdminStatus;
+  permissions: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AdminUserPublic = Omit<AdminUserRecord, "passwordHash">;
+
+export interface TableStorageMetric {
+  tableName: string;
+  tableRows: number;
+  rowCount: number;
+  dataBytes: number;
+  indexBytes: number;
+  totalBytes: number;
+  totalSizeMb: number;
+  dataSizeMb: number;
+  indexSizeMb: number;
+  engine: string;
+  updateTime: string | null;
+}
+
+export interface DatabaseStorageStats {
+  databaseName: string;
+  host: string;
+  port: number;
+  tls: boolean;
+  serverVersion: string;
+  version: string;
+  dbType: string;
+  dbComment: string;
+  totalDataBytes: number;
+  totalIndexBytes: number;
+  totalBytes: number;
+  totalSizeMb: number;
+  dataSizeMb: number;
+  indexSizeMb: number;
+  freeSpaceMb: number;
+  tables: TableStorageMetric[];
+}
+
+export interface RawQueryResult {
+  columns: string[];
+  rows: Record<string, unknown>[];
+  rowCount: number;
+  affectedRows?: number;
+  insertId?: number;
+  durationMs: number;
+  statementType: "SELECT" | "INSERT" | "UPDATE" | "DELETE" | "ALTER" | "SHOW" | "DESCRIBE" | "OTHER";
+}
+
+export async function ensureEssentialColumns(pool: Pool): Promise<void> {
+  const alters = [
+    "ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS password_plain VARCHAR(255) NOT NULL DEFAULT '' AFTER password_hash",
+    "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_name VARCHAR(120) NOT NULL DEFAULT '' AFTER category",
+    "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_team VARCHAR(120) NOT NULL DEFAULT '' AFTER creator_name",
+    "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_class VARCHAR(60) NOT NULL DEFAULT '' AFTER creator_team",
+    "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_unit VARCHAR(100) NOT NULL DEFAULT '' AFTER creator_class",
+    "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_batch VARCHAR(40) NOT NULL DEFAULT '' AFTER creator_unit",
+    "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(25) NOT NULL DEFAULT '' AFTER major",
+    "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS print_description VARCHAR(1500) NOT NULL DEFAULT '' AFTER whatsapp",
+    "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS color_mode VARCHAR(50) NOT NULL DEFAULT 'Berwarna' AFTER print_total_price",
+    "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS cancellation_reason VARCHAR(500) NOT NULL DEFAULT '' AFTER color_mode",
+    "ALTER TABLE bookings MODIFY COLUMN status ENUM('Menunggu', 'Dikonfirmasi', 'Siap diambil', 'Selesai', 'Dibatalkan') NOT NULL DEFAULT 'Menunggu'",
+    "ALTER TABLE catalog_orders ADD COLUMN IF NOT EXISTS ip_address VARCHAR(45) NOT NULL DEFAULT 'unknown' AFTER note",
+    "ALTER TABLE catalog_orders ADD COLUMN IF NOT EXISTS user_agent VARCHAR(512) NOT NULL DEFAULT '' AFTER ip_address",
+  ];
+  for (const sql of alters) {
+    try {
+      await pool.query(sql);
+    } catch {
+      // Ignore jika kolom sudah ada atau sintaks ALTER berbeda
+    }
+  }
+}
+
+let isPasswordPlainEnsured = false;
+
+export async function ensurePasswordPlainColumn(pool: Pool): Promise<void> {
+  if (isPasswordPlainEnsured) return;
+  await ensureEssentialColumns(pool);
+  isPasswordPlainEnsured = true;
+}
+
+function parsePermissionsJson(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === "string");
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === "string");
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+export async function getAdminUserByUsername(username: string): Promise<AdminUserRecord | null> {
+  const pool = await getPool();
+  await ensurePasswordPlainColumn(pool);
+  try {
+    const [rows] = await pool.execute<RowDataPacket[]>(
+      `SELECT id, username, password_hash AS passwordHash,
+              COALESCE(password_plain, '') AS passwordPlain,
+              role, class_name AS className,
+              status, permissions, created_at AS createdAt, updated_at AS updatedAt
+       FROM admin_users WHERE username = ? LIMIT 1`,
+      [username.trim()],
+    );
+    if (!rows.length) return null;
+    const row = rows[0];
+    return {
+      id: Number(row.id),
+      username: String(row.username),
+      passwordHash: String(row.passwordHash),
+      passwordPlain: String(row.passwordPlain || ""),
+      role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
+      className: String(row.className || ""),
+      status: row.status === "blocked" ? "blocked" : "active",
+      permissions: parsePermissionsJson(row.permissions),
+      createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
+      updatedAt: new Date(`${String(row.updatedAt).replace(" ", "T")}Z`).toISOString(),
+    };
+  } catch (err: any) {
+    if (err?.code === "ER_BAD_FIELD_ERROR" || String(err?.message).includes("password_plain")) {
+      const [rows] = await pool.execute<RowDataPacket[]>(
+        `SELECT id, username, password_hash AS passwordHash,
+                role, class_name AS className,
+                status, permissions, created_at AS createdAt, updated_at AS updatedAt
+         FROM admin_users WHERE username = ? LIMIT 1`,
+        [username.trim()],
+      );
+      if (!rows.length) return null;
+      const row = rows[0];
+      return {
+        id: Number(row.id),
+        username: String(row.username),
+        passwordHash: String(row.passwordHash),
+        passwordPlain: "",
+        role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
+        className: String(row.className || ""),
+        status: row.status === "blocked" ? "blocked" : "active",
+        permissions: parsePermissionsJson(row.permissions),
+        createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
+        updatedAt: new Date(`${String(row.updatedAt).replace(" ", "T")}Z`).toISOString(),
+      };
+    }
+    throw err;
+  }
+}
+
+export async function getAdminUserById(id: number): Promise<AdminUserRecord | null> {
+  const pool = await getPool();
+  await ensurePasswordPlainColumn(pool);
+  try {
+    const [rows] = await pool.execute<RowDataPacket[]>(
+      `SELECT id, username, password_hash AS passwordHash,
+              COALESCE(password_plain, '') AS passwordPlain,
+              role, class_name AS className,
+              status, permissions, created_at AS createdAt, updated_at AS updatedAt
+       FROM admin_users WHERE id = ? LIMIT 1`,
+      [id],
+    );
+    if (!rows.length) return null;
+    const row = rows[0];
+    return {
+      id: Number(row.id),
+      username: String(row.username),
+      passwordHash: String(row.passwordHash),
+      passwordPlain: String(row.passwordPlain || ""),
+      role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
+      className: String(row.className || ""),
+      status: row.status === "blocked" ? "blocked" : "active",
+      permissions: parsePermissionsJson(row.permissions),
+      createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
+      updatedAt: new Date(`${String(row.updatedAt).replace(" ", "T")}Z`).toISOString(),
+    };
+  } catch (err: any) {
+    if (err?.code === "ER_BAD_FIELD_ERROR" || String(err?.message).includes("password_plain")) {
+      const [rows] = await pool.execute<RowDataPacket[]>(
+        `SELECT id, username, password_hash AS passwordHash,
+                role, class_name AS className,
+                status, permissions, created_at AS createdAt, updated_at AS updatedAt
+         FROM admin_users WHERE id = ? LIMIT 1`,
+        [id],
+      );
+      if (!rows.length) return null;
+      const row = rows[0];
+      return {
+        id: Number(row.id),
+        username: String(row.username),
+        passwordHash: String(row.passwordHash),
+        passwordPlain: "",
+        role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
+        className: String(row.className || ""),
+        status: row.status === "blocked" ? "blocked" : "active",
+        permissions: parsePermissionsJson(row.permissions),
+        createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
+        updatedAt: new Date(`${String(row.updatedAt).replace(" ", "T")}Z`).toISOString(),
+      };
+    }
+    throw err;
+  }
+}
+
+export async function listAdminUsers(): Promise<AdminUserPublic[]> {
+  const pool = await getPool();
+  await ensurePasswordPlainColumn(pool);
+  try {
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT id, username,
+              COALESCE(password_plain, '') AS passwordPlain,
+              role, class_name AS className, status, permissions,
+              created_at AS createdAt, updated_at AS updatedAt
+       FROM admin_users ORDER BY role DESC, created_at ASC`,
+    );
+    return rows.map((row) => ({
+      id: Number(row.id),
+      username: String(row.username),
+      passwordPlain: String(row.passwordPlain || ""),
+      role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
+      className: String(row.className || ""),
+      status: row.status === "blocked" ? "blocked" : "active",
+      permissions: parsePermissionsJson(row.permissions),
+      createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
+      updatedAt: new Date(`${String(row.updatedAt).replace(" ", "T")}Z`).toISOString(),
+    }));
+  } catch (err: any) {
+    if (err?.code === "ER_BAD_FIELD_ERROR" || String(err?.message).includes("password_plain")) {
+      const [rows] = await pool.query<RowDataPacket[]>(
+        `SELECT id, username,
+                role, class_name AS className, status, permissions,
+                created_at AS createdAt, updated_at AS updatedAt
+         FROM admin_users ORDER BY role DESC, created_at ASC`,
+      );
+      return rows.map((row) => ({
+        id: Number(row.id),
+        username: String(row.username),
+        passwordPlain: "",
+        role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
+        className: String(row.className || ""),
+        status: row.status === "blocked" ? "blocked" : "active",
+        permissions: parsePermissionsJson(row.permissions),
+        createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
+        updatedAt: new Date(`${String(row.updatedAt).replace(" ", "T")}Z`).toISOString(),
+      }));
+    }
+    throw err;
+  }
+}
+
+export async function createAdminUser(input: {
+  username: string;
+  passwordHash: string;
+  passwordPlain?: string;
+  role: AdminRole;
+  className: string;
+  permissions: string[];
+  status?: AdminStatus;
+}): Promise<AdminUserPublic> {
+  const pool = await getPool();
+  const initialStatus: AdminStatus = input.status === "blocked" ? "blocked" : "active";
+  const passwordPlain = input.passwordPlain ?? "";
+  const [result] = await pool.execute<ResultSetHeader>(
+    `INSERT INTO admin_users (username, password_hash, password_plain, role, class_name, status, permissions)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      input.username.trim(),
+      input.passwordHash,
+      passwordPlain,
+      input.role,
+      input.className.trim(),
+      initialStatus,
+      JSON.stringify(input.permissions),
+    ],
+  );
+  return {
+    id: result.insertId,
+    username: input.username.trim(),
+    role: input.role,
+    className: input.className.trim(),
+    status: initialStatus,
+    permissions: input.permissions,
+    passwordPlain,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export async function updateAdminUser(
+  id: number,
+  input: {
+    username?: string;
+    className?: string;
+    status?: AdminStatus;
+    permissions?: string[];
+    passwordHash?: string;
+    passwordPlain?: string;
+  },
+): Promise<AdminUserPublic | null> {
+  const pool = await getPool();
+  const updates: string[] = [];
+  const params: (string | number | null)[] = [];
+
+  if (typeof input.username === "string" && input.username.trim()) {
+    updates.push("username = ?");
+    params.push(input.username.trim().toLowerCase());
+  }
+  if (typeof input.className === "string") {
+    updates.push("class_name = ?");
+    params.push(input.className.trim());
+  }
+  if (input.status === "active" || input.status === "blocked") {
+    updates.push("status = ?");
+    params.push(input.status);
+  }
+  if (Array.isArray(input.permissions)) {
+    updates.push("permissions = ?");
+    params.push(JSON.stringify(input.permissions));
+  }
+  if (input.passwordHash) {
+    updates.push("password_hash = ?");
+    params.push(input.passwordHash);
+  }
+  if (typeof input.passwordPlain === "string") {
+    updates.push("password_plain = ?");
+    params.push(input.passwordPlain);
+  }
+
+  if (!updates.length) {
+    return getAdminUserById(id);
+  }
+
+  params.push(id);
+  await pool.execute(
+    `UPDATE admin_users SET ${updates.join(", ")}, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?`,
+    params,
+  );
+
+  return getAdminUserById(id);
+}
+
+export async function deleteAdminUser(id: number): Promise<boolean> {
+  const pool = await getPool();
+  const [result] = await pool.execute<ResultSetHeader>(
+    "DELETE FROM admin_users WHERE id = ? AND role != 'superadmin'",
+    [id],
+  );
+  return result.affectedRows > 0;
+}
+
+export async function upsertSuperadminUser(username: string, passwordHash: string, passwordPlain: string = ""): Promise<void> {
+  const pool = await getPool();
+  await ensurePasswordPlainColumn(pool);
+  const existing = await getAdminUserByUsername(username);
+  if (existing) {
+    try {
+      await pool.execute(
+        "UPDATE admin_users SET password_hash = ?, password_plain = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?",
+        [passwordHash, passwordPlain, existing.id],
+      );
+    } catch {
+      await pool.execute(
+        "UPDATE admin_users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?",
+        [passwordHash, existing.id],
+      );
+    }
+  } else {
+    try {
+      await pool.execute(
+        `INSERT INTO admin_users (username, password_hash, password_plain, role, class_name, status, permissions)
+         VALUES (?, ?, ?, 'superadmin', '', 'active', '["all"]')`,
+        [username.trim(), passwordHash, passwordPlain],
+      );
+    } catch {
+      await pool.execute(
+        `INSERT INTO admin_users (username, password_hash, role, class_name, status, permissions)
+         VALUES (?, ?, 'superadmin', '', 'active', '["all"]')`,
+        [username.trim(), passwordHash],
+      );
+    }
+  }
+}
+
+export async function getDatabaseStorageStats(): Promise<DatabaseStorageStats> {
+  const pool = await getPool();
+  const dbName = process.env.TIDB_DATABASE || "untuk_dunia";
+  const host = process.env.TIDB_HOST || "localhost";
+  const port = Number(process.env.TIDB_PORT) || 4000;
+  const tls = process.env.MYSQL_TLS !== "false";
+
+  let serverVersion = "Unknown";
+  let dbComment = "";
+  try {
+    const [versionRows] = await pool.query<RowDataPacket[]>("SELECT VERSION() AS version");
+    if (versionRows.length && versionRows[0].version) {
+      serverVersion = String(versionRows[0].version);
+    }
+  } catch {
+    // ignore
+  }
+
+  try {
+    const [commentRows] = await pool.query<RowDataPacket[]>("SELECT @@version_comment AS comment");
+    if (commentRows.length && commentRows[0].comment) {
+      dbComment = String(commentRows[0].comment);
+    }
+  } catch {
+    // ignore
+  }
+
+  const combined = `${serverVersion} ${dbComment}`.toLowerCase();
+  let dbType = "MySQL";
+  if (combined.includes("mariadb")) {
+    dbType = "MariaDB";
+  } else if (combined.includes("postgres")) {
+    dbType = "PostgreSQL";
+  } else if (combined.includes("mysql") || combined.includes("tidb")) {
+    dbType = "MySQL";
+  } else {
+    dbType = "SQL Database (MySQL Compatible)";
+  }
+
+  let tableRows: RowDataPacket[] = [];
+  try {
+    const [rows] = await pool.query<RowDataPacket[]>(`
+      SELECT
+        TABLE_NAME AS tableName,
+        COALESCE(TABLE_ROWS, 0) AS tableRows,
+        COALESCE(DATA_LENGTH, 0) AS dataBytes,
+        COALESCE(INDEX_LENGTH, 0) AS indexBytes,
+        COALESCE(DATA_LENGTH + INDEX_LENGTH, 0) AS totalBytes,
+        COALESCE(ENGINE, 'InnoDB') AS engine,
+        UPDATE_TIME AS updateTime
+      FROM information_schema.TABLES
+      WHERE TABLE_SCHEMA = DATABASE()
+      ORDER BY (DATA_LENGTH + INDEX_LENGTH) DESC, TABLE_NAME ASC
+    `);
+    tableRows = rows;
+  } catch (err) {
+    console.warn("Gagal membaca information_schema.TABLES:", err);
+  }
+
+  let totalDataBytes = 0;
+  let totalIndexBytes = 0;
+  let totalBytes = 0;
+
+  const tables: TableStorageMetric[] = tableRows.map((row) => {
+    const dataBytes = Number(row.dataBytes) || 0;
+    const indexBytes = Number(row.indexBytes) || 0;
+    const itemTotal = Number(row.totalBytes) || dataBytes + indexBytes;
+    totalDataBytes += dataBytes;
+    totalIndexBytes += indexBytes;
+    totalBytes += itemTotal;
+
+    const rowCount = Number(row.tableRows) || 0;
+
+    return {
+      tableName: String(row.tableName),
+      tableRows: rowCount,
+      rowCount,
+      dataBytes,
+      indexBytes,
+      totalBytes: itemTotal,
+      dataSizeMb: Number((dataBytes / (1024 * 1024)).toFixed(3)),
+      indexSizeMb: Number((indexBytes / (1024 * 1024)).toFixed(3)),
+      totalSizeMb: Number((itemTotal / (1024 * 1024)).toFixed(3)),
+      engine: String(row.engine || "InnoDB"),
+      updateTime: row.updateTime ? new Date(row.updateTime).toISOString() : null,
+    };
+  });
+
+  const totalSizeMb = Number((totalBytes / (1024 * 1024)).toFixed(2));
+  const dataSizeMb = Number((totalDataBytes / (1024 * 1024)).toFixed(2));
+  const indexSizeMb = Number((totalIndexBytes / (1024 * 1024)).toFixed(2));
+
+  return {
+    databaseName: dbName,
+    host,
+    port,
+    tls,
+    serverVersion,
+    version: serverVersion,
+    dbType,
+    dbComment,
+    totalDataBytes,
+    totalIndexBytes,
+    totalBytes,
+    totalSizeMb,
+    dataSizeMb,
+    indexSizeMb,
+    freeSpaceMb: 0,
+    tables,
+  };
+}
+
+export function validateAdminQuerySafety(queryStr: string): void {
+  // Bersihkan komentar SQL (-- ..., /* ... */, # ...) untuk mencegah bypass komentar
+  const clean = queryStr
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/--.*$/gm, " ")
+    .replace(/#.*$/gm, " ")
+    .trim();
+
+  if (/\bDROP\s+(DATABASE|SCHEMA)\b/i.test(clean)) {
+    throw new Error(
+      "Operasi 'DROP DATABASE / SCHEMA' diblokir dari antarmuka web demi keamanan. Tindakan ini hanya dapat dilakukan langsung melalui panel administrator hosting database."
+    );
+  }
+
+  if (/\bDROP\s+(TEMPORARY\s+)?TABLE\b/i.test(clean)) {
+    throw new Error(
+      "Operasi 'DROP TABLE' diblokir dari antarmuka web demi keamanan struktur database. Penghapusan tabel hanya dapat dilakukan langsung melalui panel administrator hosting database."
+    );
+  }
+
+  if (/\bTRUNCATE\s+(TABLE\s+)?/i.test(clean)) {
+    throw new Error(
+      "Operasi 'TRUNCATE TABLE' diblokir dari antarmuka web demi integritas relasi tabel. Gunakan 'DELETE FROM nama_tabel WHERE ...' atau lakukan melalui panel administrator hosting database."
+    );
+  }
+}
+
+export async function executeRawAdminQuery(queryStr: string): Promise<RawQueryResult> {
+  const pool = await getPool();
+  const trimmed = queryStr.trim();
+  if (!trimmed) {
+    throw new Error("Query SQL tidak boleh kosong.");
+  }
+
+  validateAdminQuerySafety(trimmed);
+
+  const startTime = Date.now();
+  const [result, fields] = await pool.query(trimmed);
+  const durationMs = Date.now() - startTime;
+
+  const firstWord = (trimmed.split(/\s+/)[0] || "").toUpperCase();
+  let statementType: RawQueryResult["statementType"] = "OTHER";
+  if (["SELECT", "SHOW", "DESCRIBE", "DESC", "EXPLAIN"].includes(firstWord)) {
+    statementType = firstWord === "SHOW" ? "SHOW" : (firstWord === "DESCRIBE" || firstWord === "DESC") ? "DESCRIBE" : "SELECT";
+  } else if (firstWord === "INSERT") {
+    statementType = "INSERT";
+  } else if (firstWord === "UPDATE") {
+    statementType = "UPDATE";
+  } else if (firstWord === "DELETE") {
+    statementType = "DELETE";
+  } else if (["ALTER", "CREATE", "DROP", "TRUNCATE"].includes(firstWord)) {
+    statementType = "ALTER";
+  }
+
+  if (Array.isArray(result)) {
+    const rows = result.map((r: any) => {
+      if (typeof r === "object" && r !== null) {
+        const rowObj: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(r)) {
+          if (Buffer.isBuffer(v)) {
+            rowObj[k] = v.toString("utf8");
+          } else if (typeof v === "bigint") {
+            rowObj[k] = v.toString();
+          } else if (v instanceof Date) {
+            rowObj[k] = v.toISOString();
+          } else {
+            rowObj[k] = v;
+          }
+        }
+        return rowObj;
+      }
+      return { value: r };
+    });
+
+    let columns: string[] = [];
+    if (fields && Array.isArray(fields)) {
+      columns = fields.map((f: any) => f.name);
+    } else if (rows.length > 0) {
+      columns = Object.keys(rows[0]);
+    }
+
+    return {
+      columns,
+      rows,
+      rowCount: rows.length,
+      durationMs,
+      statementType,
+    };
+  } else {
+    const header = result as ResultSetHeader;
+    return {
+      columns: [],
+      rows: [],
+      rowCount: 0,
+      affectedRows: header.affectedRows ?? 0,
+      insertId: header.insertId ? Number(header.insertId) : undefined,
+      durationMs,
+      statementType,
+    };
+  }
+}
+
+export async function wipeDatabaseData(options: { preserveAdminUsers?: boolean } = {}): Promise<{
+  success: boolean;
+  affectedTables: string[];
+}> {
+  const pool = await getPool();
+  const preserveAdmins = options.preserveAdminUsers ?? true;
+
+  const targetTables = [
+    "bookings",
+    "catalog_orders",
+    "finance_transactions",
+    "contact_messages",
+    "admin_login_history",
+    "karya_slug_redirects",
+    "karya",
+    "catalog",
+  ];
+
+  if (!preserveAdmins) {
+    targetTables.push("admin_users");
+  }
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.query("SET FOREIGN_KEY_CHECKS = 0");
+    const affected: string[] = [];
+
+    for (const table of targetTables) {
+      try {
+        await connection.query(`TRUNCATE TABLE \`${table}\``);
+        affected.push(table);
+      } catch {
+        // Fallback to DELETE FROM if TRUNCATE fails (e.g. TiDB restrictions on some views)
+        await connection.query(`DELETE FROM \`${table}\``);
+        affected.push(table);
+      }
+    }
+
+    await connection.query("SET FOREIGN_KEY_CHECKS = 1");
+    return { success: true, affectedTables: affected };
+  } finally {
+    connection.release();
+  }
 }

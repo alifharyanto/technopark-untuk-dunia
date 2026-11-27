@@ -2,16 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, Mail, Package, Paperclip, Pencil, Plus, ScanQrCode, Search, ShieldCheck, ShoppingBag, Wallet, Wrench, X } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, Lock, Mail, Package, Paperclip, Pencil, Plus, ScanQrCode, Search, ShieldCheck, ShoppingBag, Wallet, Wrench, X } from "lucide-react";
 import type { Booking, CatalogItem, CatalogOrder, ContactMessage, FinanceLedger, FinanceTransaction } from "@/lib/data";
 import { addCatalogItem, addFinanceTransaction, deleteCatalogItem as removeCatalogItem, editBookingStatus, editCatalogItem, editCatalogOrderStatus, fetchAdminLoginHistory, fetchBookings, fetchCatalog, fetchCatalogOrders, fetchContactMessages, fetchFinanceLedger, type AdminLoginHistory } from "@/lib/api";
 import { BookingTable, CatalogEditor, CatalogTable, OrderTable, PrintingTable, QuickLinks } from "@/components/admin-widgets";
 import { AdminScanner } from "@/components/admin-scanner";
+import { AdminToolsGenerator } from "@/components/admin-tools-generator";
 import { AdminKaryaManager } from "@/components/admin-karya";
 import { AdminReports } from "@/components/admin-reports";
 import { EditFinanceDialog } from "@/components/edit-finance-dialog";
 import { AdminServiceReports } from "@/components/admin-service-reports";
-import { AppSidebar, ChartCard, type ChartPoint, DataTable, EmptyState, PageHeader, StatCard, StatusBadge, type AdminView } from "@/components/admin-ui";
+import { AdminAccountsView } from "@/components/admin-accounts";
+import { AdminDatabaseView } from "@/components/admin-database";
+import { AppSidebar, ChartCard, type ChartPoint, DataTable, EmptyState, PageHeader, StatCard, StatusBadge, type AdminUserData, type AdminView } from "@/components/admin-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -152,11 +155,15 @@ const viewTitles: Record<AdminView, string> = {
   reports: "Laporan",
   contacts: "Pesan kontak",
   scanner: "Scan QR",
+  "tools-generator": "Generator QR & PDF",
   history: "Riwayat login",
+  accounts: "Kelola akun",
+  database: "Database & SQL",
 };
 
 export default function AdminPage() {
   const router = useRouter();
+  const [currentUser, setCurrentUser] = useState<AdminUserData | null>(null);
   const [view, setView] = useState<AdminView>("dashboard");
   const [period, setPeriod] = useState<Period>("Bulanan");
   const [chartRange, setChartRange] = useState<ChartRange>("Harian");
@@ -211,6 +218,31 @@ export default function AdminPage() {
       window.clearInterval(clock);
     };
   }, []);
+
+  const loadCurrentUser = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/auth/me");
+      if (res.status === 401 || res.status === 403) {
+        router.replace("/admin/login");
+        return;
+      }
+      const data = await res.json();
+      if (data.user) {
+        setCurrentUser(data.user);
+        if (data.user.role === "admin_tefa" && data.user.permissions?.length > 0) {
+          if (!data.user.permissions.includes(view)) {
+            setView(data.user.permissions[0] as AdminView);
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Gagal memeriksa sesi pengguna admin:", err);
+    }
+  }, [router, view]);
+
+  useEffect(() => {
+    void loadCurrentUser();
+  }, [loadCurrentUser]);
 
   useEffect(() => {
     const handleExpiredSession = () => {
@@ -328,7 +360,7 @@ export default function AdminPage() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const currentView = new URLSearchParams(window.location.search).get("view");
-      if (["finance", "reports", "works", "bookings", "printing", "orders", "booking-reports", "order-reports", "catalog"].includes(currentView ?? "")) setView(currentView as AdminView);
+      if (["finance", "reports", "works", "bookings", "printing", "orders", "booking-reports", "order-reports", "catalog", "scanner", "tools-generator", "history", "contacts", "accounts", "database"].includes(currentView ?? "")) setView(currentView as AdminView);
       if (currentView === "finance") void loadFinanceLedger();
     }, 0);
     return () => window.clearTimeout(timer);
@@ -432,12 +464,15 @@ export default function AdminPage() {
   }
 
   function navigateToView(nextView: AdminView) {
+    if ((nextView === "accounts" || nextView === "database") && currentUser && currentUser.role !== "superadmin") {
+      return;
+    }
     setView(nextView);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      if (["finance", "reports", "works", "booking-reports", "order-reports", "printing"].includes(nextView)) {
+      if (["finance", "reports", "works", "booking-reports", "order-reports", "printing", "tools-generator", "scanner"].includes(nextView)) {
         url.searchParams.set("view", nextView);
-      } else if (!["booking-reports", "order-reports", "printing"].includes(nextView) && url.searchParams.has("view")) {
+      } else if (!["booking-reports", "order-reports", "printing", "tools-generator", "scanner"].includes(nextView) && url.searchParams.has("view")) {
         for (const key of ["view", "preset", "granularity", "from", "to", "type", "categoryIds"]) url.searchParams.delete(key);
       }
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
@@ -450,7 +485,16 @@ export default function AdminPage() {
 
   return (
     <div className="admin-shell">
-      <AppSidebar view={view} pendingBookings={openBookings.length} pendingPrintings={openPrintings.length} pendingOrders={openOrders.length} contactCount={contactMessages.length} onNavigate={navigateToView} onLogout={logout} />
+      <AppSidebar
+        view={view}
+        pendingBookings={openBookings.length}
+        pendingPrintings={openPrintings.length}
+        pendingOrders={openOrders.length}
+        contactCount={contactMessages.length}
+        currentUser={currentUser}
+        onNavigate={navigateToView}
+        onLogout={logout}
+      />
       <main id="main-content" className="admin-main">
         <header className="admin-topbar">
           <div className="admin-topbar-left">
@@ -475,7 +519,12 @@ export default function AdminPage() {
               <span>Scan QR</span>
             </Button>
             <div className="admin-topbar-greeting" aria-live="polite">
-              <strong>{getAdminGreeting(currentTime ?? new Date())}, Admin</strong>
+              <strong>
+                {getAdminGreeting(currentTime ?? new Date())},{" "}
+                {currentUser?.role === "superadmin"
+                  ? "Superadmin"
+                  : (currentUser?.className ? currentUser.className : currentUser?.username || "Admin")}
+              </strong>
               <span>
                 {currentTime
                   ? currentTime.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" })
@@ -493,7 +542,30 @@ export default function AdminPage() {
           {loadError && <Alert variant="destructive" className="admin-notice error-notice"><AlertDescription>{loadError}</AlertDescription></Alert>}
           {notice && <Alert className="admin-notice" role="status"><AlertDescription>{notice}</AlertDescription><Button type="button" variant="ghost" size="icon-sm" onClick={() => setNotice("")} aria-label="Tutup notifikasi"><X size={15} /></Button></Alert>}
 
-          {view === "dashboard" && (
+          {currentUser && currentUser.role === "admin_tefa" && !currentUser.permissions.includes(view) && (
+            <div style={{ padding: "3rem 1.5rem", textAlign: "center", background: "var(--card-bg)", borderRadius: "0.5rem", border: "1px solid var(--border-color)", margin: "1.5rem 0" }}>
+              <div style={{ display: "inline-flex", padding: "1rem", borderRadius: "50%", background: "rgba(239, 68, 68, 0.1)", color: "#ef4444", marginBottom: "1rem" }}>
+                <Lock size={32} />
+              </div>
+              <h2 style={{ fontSize: "1.25rem", fontWeight: 700, margin: "0 0 0.5rem" }}>Akses Halaman Dibatasi</h2>
+              <p style={{ color: "var(--muted-foreground)", maxWidth: "480px", margin: "0 auto 1.5rem" }}>
+                Akun Anda ({currentUser.className ? `Kelas ${currentUser.className}` : currentUser.username}) belum diberikan hak akses untuk membuka halaman <strong>{viewTitles[view]}</strong>. Silakan hubungi Superadmin.
+              </p>
+              {currentUser.permissions.length > 0 && (
+                <Button
+                  variant="default"
+                  onClick={() => {
+                    const allowed = currentUser.permissions[0] as AdminView;
+                    if (allowed) navigateToView(allowed);
+                  }}
+                >
+                  Buka Halaman yang Diizinkan
+                </Button>
+              )}
+            </div>
+          )}
+
+          {(!currentUser || currentUser.role === "superadmin" || currentUser.permissions.includes(view)) && view === "dashboard" && (
             <>
               <PageHeader
                 breadcrumb="Dashboard"
@@ -823,6 +895,16 @@ export default function AdminPage() {
               <AdminScanner />
             </>
           )}
+          {view === "tools-generator" && (
+            <>
+              <PageHeader
+                breadcrumb="Alat"
+                title="Generator QR & PDF"
+                description="Buat QR Code kustom dan cetak/unduh dokumen PDF secara langsung dari peramban tanpa disimpan ke basis data."
+              />
+              <AdminToolsGenerator />
+            </>
+          )}
           {view === "history" && (
             <>
               <PageHeader breadcrumb="Riwayat login" title="Riwayat login" description="Periksa aktivitas akses ke dashboard admin." actions={<Button variant="outline" onClick={() => void loadLoginHistory()} disabled={historyLoading}><Activity size={16} />Muat ulang</Button>} />
@@ -848,6 +930,50 @@ export default function AdminPage() {
                 </DataTable>
               </section>
             </>
+          )}
+          {view === "accounts" && (
+            currentUser?.role === "superadmin" ? (
+              <>
+                <PageHeader
+                  breadcrumb="Keamanan"
+                  title="Kelola Akun"
+                  description="Manajemen akun admin Tefa, hak akses fitur, kredensial login, dan pengaturan password superadmin."
+                />
+                <AdminAccountsView currentUser={currentUser} />
+              </>
+            ) : (
+              <div style={{ padding: "3rem 1.5rem", textAlign: "center", background: "var(--card-bg)", borderRadius: "0.5rem", border: "1px solid var(--border-color)", margin: "1.5rem 0" }}>
+                <div style={{ display: "inline-flex", padding: "1rem", borderRadius: "50%", background: "rgba(239, 68, 68, 0.1)", color: "#ef4444", marginBottom: "1rem" }}>
+                  <Lock size={32} />
+                </div>
+                <h2 style={{ fontSize: "1.25rem", fontWeight: 700, margin: "0 0 0.5rem" }}>Khusus Superadmin</h2>
+                <p style={{ color: "var(--muted-foreground)", maxWidth: "480px", margin: "0 auto 1.5rem" }}>
+                  Halaman kelola akun hanya dapat diakses oleh Superadmin.
+                </p>
+              </div>
+            )
+          )}
+          {view === "database" && (
+            currentUser?.role === "superadmin" ? (
+              <>
+                <PageHeader
+                  breadcrumb="Keamanan"
+                  title="Database & SQL Studio"
+                  description="Monitoring penyimpanan real-time, eksekusi kueri SQL interaktif langsung, dan pemeliharaan data operasional."
+                />
+                <AdminDatabaseView currentUser={currentUser} />
+              </>
+            ) : (
+              <div style={{ padding: "3rem 1.5rem", textAlign: "center", background: "var(--card-bg)", borderRadius: "0.5rem", border: "1px solid var(--border-color)", margin: "1.5rem 0" }}>
+                <div style={{ display: "inline-flex", padding: "1rem", borderRadius: "50%", background: "rgba(239, 68, 68, 0.1)", color: "#ef4444", marginBottom: "1rem" }}>
+                  <Lock size={32} />
+                </div>
+                <h2 style={{ fontSize: "1.25rem", fontWeight: 700, margin: "0 0 0.5rem" }}>Khusus Superadmin</h2>
+                <p style={{ color: "var(--muted-foreground)", maxWidth: "480px", margin: "0 auto 1.5rem" }}>
+                  Halaman inspeksi database dan SQL editor hanya dapat diakses oleh Superadmin.
+                </p>
+              </div>
+            )
           )}
         </div>
       </main>

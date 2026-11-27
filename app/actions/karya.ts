@@ -16,6 +16,7 @@ type KaryaInput = {
   coverImage: string | null;
   category: string;
   creatorName: string;
+  creatorTeam: string;
   creatorClass: string;
   creatorUnit: string;
   creatorBatch: string;
@@ -37,6 +38,7 @@ function readKaryaInput(value: unknown): KaryaInput {
   const content = typeof input.content === "string" ? input.content.trim() : "";
   const category = typeof input.category === "string" ? input.category.trim() : "";
   const creatorName = typeof input.creatorName === "string" ? input.creatorName.trim() : "";
+  const creatorTeam = typeof input.creatorTeam === "string" ? input.creatorTeam.trim() : "";
   const creatorClass = typeof input.creatorClass === "string" ? input.creatorClass.trim() : "";
   const creatorUnit = typeof input.creatorUnit === "string" ? input.creatorUnit.trim() : "";
   const creatorBatch = typeof input.creatorBatch === "string" ? input.creatorBatch.trim() : "";
@@ -50,6 +52,7 @@ function readKaryaInput(value: unknown): KaryaInput {
   if (content.length < 20 || content.length > 20000) throw new Error("Konten karya harus terdiri dari 20–20.000 karakter.");
   if (!category || category.length > 80) throw new Error("Kategori karya wajib diisi (maksimal 80 karakter).");
   if (creatorName.length > 120) throw new Error("Nama pembuat karya maksimal 120 karakter.");
+  if (creatorTeam.length > 120) throw new Error("Nama tim pembuat karya maksimal 120 karakter.");
   if (creatorClass.length > 60) throw new Error("Kelas pembuat karya maksimal 60 karakter.");
   if (creatorUnit.length > 100) throw new Error("Unit pembuat karya maksimal 100 karakter.");
   if (creatorBatch.length > 40) throw new Error("Angkatan pembuat karya maksimal 40 karakter.");
@@ -72,6 +75,7 @@ function readKaryaInput(value: unknown): KaryaInput {
     coverImage,
     category,
     creatorName,
+    creatorTeam,
     creatorClass,
     creatorUnit,
     creatorBatch,

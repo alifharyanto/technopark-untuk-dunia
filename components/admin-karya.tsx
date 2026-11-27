@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/admin-ui";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type KaryaDraft = Pick<KaryaItem, "title" | "summary" | "content" | "coverImage" | "category" | "creatorName" | "creatorClass" | "creatorUnit" | "creatorBatch" | "projectDate" | "status">;
+type KaryaDraft = Pick<KaryaItem, "title" | "summary" | "content" | "coverImage" | "category" | "creatorName" | "creatorTeam" | "creatorClass" | "creatorUnit" | "creatorBatch" | "projectDate" | "status">;
 
 export function AdminKaryaManager() {
   const [items, setItems] = useState<KaryaItem[]>([]);
@@ -181,9 +181,10 @@ export function AdminKaryaManager() {
                   <code>/{item.slug}</code>
                   <div className="karya-admin-meta text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
                     <span>{item.category}</span>
-                    {item.creatorName && (
+                    {(item.creatorName || item.creatorTeam) && (
                       <span>
-                        · Siswa: <strong>{item.creatorName}</strong>
+                        · {item.creatorName ? <>Siswa: <strong>{item.creatorName}</strong></> : null}
+                        {item.creatorTeam ? ` (Tim: ${item.creatorTeam})` : ""}
                         {item.creatorClass ? ` (${item.creatorClass})` : ""}
                         {item.creatorUnit ? ` · Unit: ${item.creatorUnit}` : ""}
                         {item.creatorBatch ? ` · Angkatan ${item.creatorBatch}` : ""}
@@ -237,13 +238,16 @@ function KaryaEditor({
     if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
     objectUrl.current = null;
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    const isAllowedType =
+      ["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type.toLowerCase()) ||
+      /\.(jpe?g|png|webp)$/i.test(file.name);
+    if (!isAllowedType) {
       setImageError("Pilih file JPG, PNG, atau WebP.");
       event.target.value = "";
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setImageError("Ukuran gambar maksimal 5 MB.");
+    if (file.size > 20 * 1024 * 1024) {
+      setImageError("Ukuran gambar maksimal 20 MB.");
       event.target.value = "";
       return;
     }
@@ -273,6 +277,7 @@ function KaryaEditor({
       coverImage: item?.coverImage ?? null,
       category: String(formData.get("category") ?? "").trim(),
       creatorName: String(formData.get("creatorName") ?? "").trim(),
+      creatorTeam: String(formData.get("creatorTeam") ?? "").trim(),
       creatorClass: String(formData.get("creatorClass") ?? "").trim(),
       creatorUnit: String(formData.get("creatorUnit") ?? "").trim(),
       creatorBatch: String(formData.get("creatorBatch") ?? "").trim(),
@@ -298,10 +303,10 @@ function KaryaEditor({
           {/* Data Pembuat Karya */}
           <div className="karya-image-field rounded-lg border border-border/80 bg-muted/20 p-4 space-y-3">
             <div className="font-semibold text-xs text-foreground uppercase tracking-wider flex items-center gap-2">
-              <span>Data Siswa Pembuat Karya</span>
-              <small className="text-muted-foreground normal-case">(Nama, Unit, Kelas, Angkatan)</small>
+              <span>Data Siswa / Tim Pembuat Karya</span>
+              <small className="text-muted-foreground normal-case">(Nama Siswa, Tim, Unit, Kelas, Angkatan)</small>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
               <Label className="admin-field">
                 <span>Nama Siswa</span>
                 <Input
@@ -309,6 +314,15 @@ function KaryaEditor({
                   defaultValue={item?.creatorName ?? ""}
                   maxLength={120}
                   placeholder="Contoh: Muhammad Rizky"
+                />
+              </Label>
+              <Label className="admin-field">
+                <span>Nama Tim <small className="text-muted-foreground font-normal">(Opsional)</small></span>
+                <Input
+                  name="creatorTeam"
+                  defaultValue={item?.creatorTeam ?? ""}
+                  maxLength={120}
+                  placeholder="Contoh: Tim Inovasi RPL"
                 />
               </Label>
               <Label className="admin-field">
@@ -349,7 +363,7 @@ function KaryaEditor({
               <ImagePlus size={17} />
               <span>{imageFile ? "Ganti gambar" : "Pilih gambar dari perangkat"}</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseImage} />
-              <small>JPG, PNG, atau WebP · maksimal 5 MB</small>
+              <small>JPG, PNG, atau WebP · maksimal 20 MB</small>
             </label>
             {preview && <div className="karya-image-preview"><Image src={preview} alt="Pratinjau gambar cover" fill sizes="(max-width: 760px) 100vw, 600px" unoptimized /></div>}
             {imageError && <span className="karya-image-error" role="alert">{imageError}</span>}

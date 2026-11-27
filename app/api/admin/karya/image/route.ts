@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   }
   const file = form.get("image");
   if (!isKaryaImage(file)) {
-    return NextResponse.json({ error: "Pilih file JPG, PNG, atau WebP dengan ukuran maksimal 5 MB." }, { status: 400 });
+    return NextResponse.json({ error: "Pilih file JPG, PNG, atau WebP dengan ukuran maksimal 20 MB." }, { status: 400 });
   }
   try {
     return NextResponse.json({ image: await saveKaryaImage(file) }, { status: 201 });

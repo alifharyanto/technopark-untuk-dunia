@@ -38,6 +38,7 @@ export type KaryaItem = {
   coverImage: string | null;
   category: string;
   creatorName: string;
+  creatorTeam: string;
   creatorClass: string;
   creatorUnit: string;
   creatorBatch: string;

@@ -9,6 +9,7 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
+  Database,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
@@ -16,8 +17,10 @@ import {
   Menu,
   Package,
   Printer,
+  QrCode,
   ShoppingBag,
   ScanQrCode,
+  UserCog,
   Wallet,
   Wrench,
 } from "lucide-react";
@@ -37,16 +40,48 @@ import { Badge } from "@/components/ui/badge";
 import { Table } from "@/components/ui/table";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
-export type AdminView = "dashboard" | "finance" | "reports" | "bookings" | "printing" | "orders" | "booking-reports" | "order-reports" | "catalog" | "works" | "contacts" | "scanner" | "history";
+export type AdminView =
+  | "dashboard"
+  | "finance"
+  | "reports"
+  | "bookings"
+  | "printing"
+  | "orders"
+  | "booking-reports"
+  | "order-reports"
+  | "catalog"
+  | "works"
+  | "contacts"
+  | "scanner"
+  | "tools-generator"
+  | "history"
+  | "accounts"
+  | "database";
+
 export type ChartPoint = {
   label: string;
   bookings?: number;
   highlight?: boolean;
 };
 
+export type AdminUserData = {
+  id?: number;
+  username: string;
+  role: "superadmin" | "admin_tefa";
+  className?: string;
+  status?: "active" | "blocked";
+  permissions: string[];
+};
+
 const navigationGroups: {
   label: string;
-  items: { view: AdminView; label: string; icon: typeof LayoutDashboard; isSub?: boolean }[];
+  items: {
+    view: AdminView;
+    label: string;
+    icon: typeof LayoutDashboard;
+    isSub?: boolean;
+    superadminOnly?: boolean;
+  }[];
 }[] = [
   {
     label: "Utama",
@@ -74,8 +109,21 @@ const navigationGroups: {
     ],
   },
   { label: "Komunikasi", items: [{ view: "contacts", label: "Pesan kontak", icon: Mail }] },
-  { label: "Alat", items: [{ view: "scanner", label: "Scan QR", icon: ScanQrCode }] },
-  { label: "Keamanan", items: [{ view: "history", label: "Riwayat login", icon: Activity }] },
+  {
+    label: "Alat",
+    items: [
+      { view: "scanner", label: "Scan QR", icon: ScanQrCode },
+      { view: "tools-generator", label: "Generator QR & PDF", icon: QrCode },
+    ],
+  },
+  {
+    label: "Keamanan",
+    items: [
+      { view: "history", label: "Riwayat login", icon: Activity },
+      { view: "accounts", label: "Akun", icon: UserCog, superadminOnly: true },
+      { view: "database", label: "Database & SQL", icon: Database, superadminOnly: true },
+    ],
+  },
 ];
 
 type AppSidebarProps = {
@@ -84,6 +132,7 @@ type AppSidebarProps = {
   pendingPrintings?: number;
   pendingOrders: number;
   contactCount: number;
+  currentUser?: AdminUserData | null;
   onNavigate: (view: AdminView) => void;
   onLogout: () => void;
 };
@@ -94,9 +143,25 @@ function SidebarNavigation({
   pendingPrintings,
   pendingOrders,
   contactCount,
+  currentUser,
   onNavigate,
   onSelect,
 }: AppSidebarProps & { onSelect?: () => void }) {
+  const isSuperAdmin = !currentUser || currentUser.role === "superadmin";
+
+  const visibleGroups = navigationGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (item.superadminOnly) {
+          return isSuperAdmin;
+        }
+        if (isSuperAdmin) return true;
+        return currentUser.permissions.includes(item.view);
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+
   return (
     <>
       <Link className="brand admin-brand" href="/" aria-label="Untuk Dunia">
@@ -104,7 +169,7 @@ function SidebarNavigation({
       </Link>
       <div className="workspace-label">WORKSPACE<span>ADMINISTRATOR</span></div>
       <nav className="admin-nav" aria-label="Navigasi dashboard">
-        {navigationGroups.map((group) => (
+        {visibleGroups.map((group) => (
           <div className="admin-nav-group" key={group.label}>
             <h2>{group.label}</h2>
             {group.items.map(({ view: itemView, label, icon: Icon, isSub }) => {
@@ -142,7 +207,18 @@ function SidebarNavigation({
   );
 }
 
-function SidebarFooter({ onLogout }: Pick<AppSidebarProps, "onLogout">) {
+function SidebarFooter({ onLogout, currentUser }: Pick<AppSidebarProps, "onLogout" | "currentUser">) {
+  const isSuper = !currentUser || currentUser.role === "superadmin";
+  const displayName = isSuper
+    ? "Superadmin"
+    : (currentUser?.className ? `Admin ${currentUser.className}` : currentUser?.username || "Admin Tefa");
+  const subtitle = isSuper
+    ? "Root / Superadministrator"
+    : `Admin Tefa • ${currentUser?.className || "Siswa"}`;
+  const avatarInitials = isSuper
+    ? "SA"
+    : (currentUser?.className ? currentUser.className.slice(0, 2).toUpperCase() : "AT");
+
   return (
     <div className="sidebar-bottom">
       <ButtonLink className="admin-create-booking" href="/booking" variant="default">
@@ -150,8 +226,11 @@ function SidebarFooter({ onLogout }: Pick<AppSidebarProps, "onLogout">) {
         Buat booking
       </ButtonLink>
       <div className="admin-user">
-        <span className="user-avatar">UD</span>
-        <span className="admin-user-copy"><strong>Admin Untuk Dunia</strong><small>Administrator</small></span>
+        <span className="user-avatar">{avatarInitials}</span>
+        <span className="admin-user-copy">
+          <strong>{displayName}</strong>
+          <small>{subtitle}</small>
+        </span>
         <Button type="button" variant="ghost" size="icon-sm" className="admin-user-logout" onClick={onLogout} aria-label="Keluar dari dashboard">
           <LogOut size={16} strokeWidth={1.75} />
         </Button>
@@ -167,7 +246,7 @@ export function AppSidebar(props: AppSidebarProps) {
     <>
       <aside className="admin-sidebar">
         <SidebarNavigation {...props} />
-        <SidebarFooter onLogout={props.onLogout} />
+        <SidebarFooter onLogout={props.onLogout} currentUser={props.currentUser} />
       </aside>
       <div className="admin-mobile-sidebar">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -179,7 +258,7 @@ export function AppSidebar(props: AppSidebarProps) {
               <SheetTitle>Navigasi admin</SheetTitle>
             </SheetHeader>
             <SidebarNavigation {...props} onSelect={() => setMobileOpen(false)} />
-            <SidebarFooter onLogout={props.onLogout} />
+            <SidebarFooter onLogout={props.onLogout} currentUser={props.currentUser} />
           </SheetContent>
         </Sheet>
       </div>

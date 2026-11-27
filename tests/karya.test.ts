@@ -32,7 +32,7 @@ test("guard server action Karya menolak tanpa menjalankan operasi dan menerima s
   assert.equal(executed, true);
 });
 
-test("data pembuat karya (nama, kelas, unit, angkatan) dapat terpetakan pada objek karya", () => {
+test("data pembuat karya (nama, tim, kelas, unit, angkatan) dapat terpetakan pada objek karya", () => {
   const sampleKarya = {
     id: "7c1d8f8a-1e7a-4a43-92dc-20fc93b8ca01",
     title: "Rakit PC Editing 4K",
@@ -42,6 +42,7 @@ test("data pembuat karya (nama, kelas, unit, angkatan) dapat terpetakan pada obj
     coverImage: "/uploads/karya/7371d80f-57fd-40ac-ac2e-a78a4f4d0f74.png",
     category: "Rakit PC",
     creatorName: "Ahmad Fauzi",
+    creatorTeam: "Tim Hardware RPL",
     creatorClass: "11RPL",
     creatorUnit: "SMK Wira Buana",
     creatorBatch: "2024",
@@ -53,6 +54,7 @@ test("data pembuat karya (nama, kelas, unit, angkatan) dapat terpetakan pada obj
   };
 
   assert.equal(sampleKarya.creatorName, "Ahmad Fauzi");
+  assert.equal(sampleKarya.creatorTeam, "Tim Hardware RPL");
   assert.equal(sampleKarya.creatorClass, "11RPL");
   assert.equal(sampleKarya.creatorUnit, "SMK Wira Buana");
   assert.equal(sampleKarya.creatorBatch, "2024");

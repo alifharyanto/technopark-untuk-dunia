@@ -13,7 +13,8 @@ export async function GET(request: Request, context: RouteContext) {
     const booking = await findBooking(code);
     if (!booking) return NextResponse.json({ error: "Booking tidak ditemukan." }, { status: 404 });
     return NextResponse.json(booking);
-  } catch {
+  } catch (error) {
+    console.error("Gagal mengambil data booking:", error);
     return NextResponse.json({ error: "Database MySQL belum siap. Periksa server dan konfigurasi lokal." }, { status: 503 });
   }
 }
@@ -55,7 +56,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       return NextResponse.json({ error: "Booking tidak ditemukan." }, { status: 404 });
     }
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (error) {
+    console.error("Gagal update booking status:", error);
     return NextResponse.json({ error: "Status booking gagal disimpan ke MySQL." }, { status: 503 });
   }
 }

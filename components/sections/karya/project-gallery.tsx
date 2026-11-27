@@ -49,7 +49,7 @@ export function ProjectGallery({ items }: ProjectGalleryProps) {
       const matchesCategory = category === "Semua" || item.category === category;
       const matchesQuery =
         !normalizedQuery ||
-        `${item.title} ${item.summary} ${item.category} ${item.creatorName} ${item.creatorClass} ${item.creatorUnit} ${item.creatorBatch}`
+        `${item.title} ${item.summary} ${item.category} ${item.creatorName} ${item.creatorTeam} ${item.creatorClass} ${item.creatorUnit} ${item.creatorBatch}`
           .toLocaleLowerCase("id-ID")
           .includes(normalizedQuery);
       return matchesCategory && matchesQuery;
@@ -209,14 +209,17 @@ export function ProjectGallery({ items }: ProjectGalleryProps) {
                         <div className="karya-card-creator">
                           {item.creatorName ? (
                             <span
-                              title={`Pembuat: ${item.creatorName}${item.creatorClass ? ` (${item.creatorClass})` : ""}${
-                                item.creatorBatch ? ` · Angkatan ${item.creatorBatch}` : ""
-                              }`}
+                              title={`Pembuat: ${item.creatorName}${item.creatorTeam ? ` (Tim: ${item.creatorTeam})` : ""}${
+                                item.creatorClass ? ` (${item.creatorClass})` : ""
+                              }${item.creatorBatch ? ` · Angkatan ${item.creatorBatch}` : ""}`}
                             >
                               {item.creatorName}
+                              {item.creatorTeam ? ` · Tim ${item.creatorTeam}` : ""}
                               {item.creatorClass ? ` (${item.creatorClass})` : ""}
                               {item.creatorBatch ? ` · Angk. ${item.creatorBatch}` : ""}
                             </span>
+                          ) : item.creatorTeam ? (
+                            <span>Tim {item.creatorTeam}</span>
                           ) : (
                             <span>SMK Wira Buana</span>
                           )}

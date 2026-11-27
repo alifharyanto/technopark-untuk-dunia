@@ -91,6 +91,13 @@ export default async function KaryaDetailPage({ params }: KaryaDetailPageProps) 
                   </span>
                 </div>
 
+                {item.creatorTeam ? (
+                  <div className="karya-clean-meta-item">
+                    <span className="karya-clean-meta-label">Tim</span>
+                    <span className="karya-clean-meta-value">{item.creatorTeam}</span>
+                  </div>
+                ) : null}
+
                 {item.creatorClass ? (
                   <div className="karya-clean-meta-item">
                     <span className="karya-clean-meta-label">Kelas & Jurusan</span>

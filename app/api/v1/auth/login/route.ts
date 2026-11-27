@@ -21,14 +21,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Terlalu banyak percobaan login. Coba lagi dalam 15 menit." }, { status: 429 });
     }
 
-    const success = username.length > 0 && password.length > 0 && await authenticateAdmin(username, password);
-    await recordAdminLogin({ username, ipAddress, userAgent, success });
-    if (!success) {
-      return NextResponse.json({ error: "Username atau password tidak benar." }, { status: 401 });
+    if (!username || !password) {
+      await recordAdminLogin({ username, ipAddress, userAgent, success: false });
+      return NextResponse.json({ error: "Username dan password wajib diisi." }, { status: 400 });
     }
 
-    const session = createAdminSession(username);
-    const response = NextResponse.json({ success: true });
+    const authResult = await authenticateAdmin(username, password);
+    await recordAdminLogin({ username, ipAddress, userAgent, success: authResult.success });
+
+    if (!authResult.success) {
+      if (authResult.blocked) {
+        return NextResponse.json({ error: authResult.message || "Akun ini telah diblokir." }, { status: 403 });
+      }
+      return NextResponse.json({ error: authResult.message || "Username atau password tidak benar." }, { status: 401 });
+    }
+
+    const session = createAdminSession(authResult.user!);
+    const response = NextResponse.json({
+      success: true,
+      user: authResult.user,
+    });
     setAdminSessionCookie(response, session.token, session.maxAge);
     return response;
   } catch (error) {
