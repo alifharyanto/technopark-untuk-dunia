@@ -1,17 +1,20 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
+import { pbkdf2Sync, randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 import type { Booking, BookingCustomerDetails, CatalogItem, CatalogOrder, CatalogOrderCustomerDetails, ContactMessage, FinanceLedger, FinanceTransaction, KaryaItem } from "@/lib/data";
 import { generateUniqueKaryaSlug } from "@/lib/karya-slug";
 import { createCatalogSlug } from "@/lib/catalog-slug";
+import { RATING_LINK_DURATION_MS, isRatingLinkExpired } from "@/lib/rating-link";
+import { DEFAULT_ADMIN_PASSWORD, generateRandomAdminPassword } from "@/lib/admin-password";
 import {
   addDaysYmd,
   calculateIncomeDistribution,
   diffDaysYmd,
   getJakartaNowParts,
+  getThreeDayCycleWindowForDate,
   isValidYmd,
   type IncomeMemberInput,
 } from "@/lib/tefa-petugas";
@@ -1142,11 +1145,22 @@ export async function getShiftWhatsAppPhone(): Promise<string> {
 export type AdminRole = "superadmin" | "admin_tefa";
 export type AdminStatus = "active" | "blocked";
 
+export type AdminPasswordMode = "default" | "random";
+
+export interface AdminPasswordRotationState {
+  mode: AdminPasswordMode;
+  cycleStart: string;
+  passwordPlain: string;
+  passwordHash: string;
+  nextCycleStart: string;
+}
+
 export interface AdminUserRecord {
   id: number;
   username: string;
   passwordHash: string;
   passwordPlain: string;
+  passwordRotation?: AdminPasswordRotationState;
   role: AdminRole;
   className: string;
   status: AdminStatus;
@@ -1203,6 +1217,15 @@ export interface RawQueryResult {
 export async function ensureEssentialColumns(pool: Pool): Promise<void> {
   const alters = [
     "ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS password_plain VARCHAR(255) NOT NULL DEFAULT '' AFTER password_hash",
+    `CREATE TABLE IF NOT EXISTS admin_password_rotations (
+      admin_user_id INT UNSIGNED NOT NULL,
+      mode ENUM('default', 'random') NOT NULL DEFAULT 'default',
+      cycle_start CHAR(10) NOT NULL,
+      password_plain VARCHAR(255) NOT NULL DEFAULT '',
+      password_hash VARCHAR(255) NOT NULL,
+      updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+      PRIMARY KEY (admin_user_id)
+    )`,
     "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_name VARCHAR(120) NOT NULL DEFAULT '' AFTER category",
     "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_team VARCHAR(120) NOT NULL DEFAULT '' AFTER creator_name",
     "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_class VARCHAR(60) NOT NULL DEFAULT '' AFTER creator_team",
@@ -1344,6 +1367,73 @@ export async function ensurePasswordPlainColumn(pool: Pool): Promise<void> {
   isPasswordPlainEnsured = true;
 }
 
+function hashRotationPassword(password: string): string {
+  const salt = randomBytes(16).toString("hex");
+  const hash = pbkdf2Sync(password, salt, 100000, 64, "sha512").toString("hex");
+  return `pbkdf2:sha512:100000:${salt}:${hash}`;
+}
+
+export async function syncAdminPasswordRotation(adminUserId: number, requestedMode?: AdminPasswordMode, forceRandom = false): Promise<AdminPasswordRotationState> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  const today = getJakartaNowParts().dateStr;
+  const [cycleStart, cycleEnd] = getThreeDayCycleWindowForDate(today);
+
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT mode, cycle_start AS cycleStart, password_plain AS passwordPlain, password_hash AS passwordHash
+     FROM admin_password_rotations WHERE admin_user_id = ? LIMIT 1`,
+    [adminUserId]
+  );
+
+  const existing = rows[0] ? {
+    mode: rows[0].mode === "random" ? "random" as const : "default" as const,
+    cycleStart: String(rows[0].cycleStart || ""),
+    passwordPlain: String(rows[0].passwordPlain || ""),
+    passwordHash: String(rows[0].passwordHash || ""),
+  } : null;
+
+  const mode = requestedMode ?? existing?.mode ?? "default";
+  let passwordPlain = mode === "default"
+    ? DEFAULT_ADMIN_PASSWORD
+    : forceRandom || !existing || existing.cycleStart !== cycleStart
+      ? generateRandomAdminPassword()
+      : existing.passwordPlain;
+
+  if (!passwordPlain) passwordPlain = generateRandomAdminPassword();
+
+  const passwordHash = existing?.mode === mode && existing.passwordPlain === passwordPlain && existing.passwordHash
+    ? existing.passwordHash
+    : hashRotationPassword(passwordPlain);
+
+  if (!existing || existing.mode !== mode || existing.cycleStart !== cycleStart || requestedMode || forceRandom) {
+    await pool.execute(
+      `INSERT INTO admin_password_rotations
+       (admin_user_id, mode, cycle_start, password_plain, password_hash)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+       mode = VALUES(mode), cycle_start = VALUES(cycle_start),
+       password_plain = VALUES(password_plain), password_hash = VALUES(password_hash)`,
+      [adminUserId, mode, cycleStart, passwordPlain, passwordHash]
+    );
+    await pool.execute(
+      `UPDATE admin_users SET password_hash = ?, password_plain = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?`,
+      [passwordHash, passwordPlain, adminUserId]
+    );
+  }
+
+  return {
+    mode,
+    cycleStart,
+    passwordPlain,
+    passwordHash,
+    nextCycleStart: addDaysYmd(cycleEnd, 1),
+  };
+}
+
+export async function setAdminPasswordMode(adminUserId: number, mode: AdminPasswordMode): Promise<AdminPasswordRotationState> {
+  return syncAdminPasswordRotation(adminUserId, mode, mode === "random");
+}
+
 function parsePermissionsJson(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === "string");
   if (typeof raw === "string") {
@@ -1371,11 +1461,13 @@ export async function getAdminUserByUsername(username: string): Promise<AdminUse
     );
     if (!rows.length) return null;
     const row = rows[0];
+    const passwordRotation = await syncAdminPasswordRotation(Number(row.id));
     return {
       id: Number(row.id),
       username: String(row.username),
-      passwordHash: String(row.passwordHash),
-      passwordPlain: String(row.passwordPlain || ""),
+      passwordHash: passwordRotation.passwordHash,
+      passwordPlain: passwordRotation.passwordPlain,
+      passwordRotation,
       role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
       className: String(row.className || ""),
       status: row.status === "blocked" ? "blocked" : "active",
@@ -1425,11 +1517,13 @@ export async function getAdminUserById(id: number): Promise<AdminUserRecord | nu
     );
     if (!rows.length) return null;
     const row = rows[0];
+    const passwordRotation = await syncAdminPasswordRotation(Number(row.id));
     return {
       id: Number(row.id),
       username: String(row.username),
-      passwordHash: String(row.passwordHash),
-      passwordPlain: String(row.passwordPlain || ""),
+      passwordHash: passwordRotation.passwordHash,
+      passwordPlain: passwordRotation.passwordPlain,
+      passwordRotation,
       role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
       className: String(row.className || ""),
       status: row.status === "blocked" ? "blocked" : "active",
@@ -1476,16 +1570,20 @@ export async function listAdminUsers(): Promise<AdminUserPublic[]> {
               created_at AS createdAt, updated_at AS updatedAt
        FROM admin_users ORDER BY role DESC, created_at ASC`,
     );
-    return rows.map((row) => ({
+    return await Promise.all(rows.map(async (row) => {
+      const passwordRotation = await syncAdminPasswordRotation(Number(row.id));
+      return {
       id: Number(row.id),
       username: String(row.username),
-      passwordPlain: String(row.passwordPlain || ""),
+      passwordPlain: passwordRotation.passwordPlain,
+      passwordRotation,
       role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
       className: String(row.className || ""),
       status: row.status === "blocked" ? "blocked" : "active",
       permissions: parsePermissionsJson(row.permissions),
       createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
       updatedAt: new Date(`${String(row.updatedAt).replace(" ", "T")}Z`).toISOString(),
+      };
     }));
   } catch (err: any) {
     if (err?.code === "ER_BAD_FIELD_ERROR" || String(err?.message).includes("password_plain")) {
@@ -2014,7 +2112,7 @@ export async function createOrRenewRatingLink(bookingCode: string, forceRenew = 
 
   const now = Date.now();
   // Jika link masih aktif (belum 1 jam) dan tidak dipaksa renew
-  if (existing && !forceRenew && new Date(existing.expiresAt).getTime() > now) {
+  if (existing && !forceRenew && !isRatingLinkExpired(existing.expiresAt, now)) {
     return {
       status: "active",
       token: existing.token,
@@ -2024,7 +2122,7 @@ export async function createOrRenewRatingLink(bookingCode: string, forceRenew = 
 
   // Buat token baru berlaku 1 jam dari sekarang
   const token = randomBytes(16).toString("hex");
-  const expiresAtDate = new Date(now + 60 * 60 * 1000);
+  const expiresAtDate = new Date(now + RATING_LINK_DURATION_MS);
   const expiresAtSql = expiresAtDate.toISOString().slice(0, 19).replace("T", " ");
 
   if (existing) {
@@ -2067,7 +2165,7 @@ export async function submitBookingRating(
   if (detail.rating !== null) {
     throw new Error("Pengerjaan ini sudah pernah diberi penilaian.");
   }
-  if (new Date(detail.expiresAt).getTime() < Date.now()) {
+  if (isRatingLinkExpired(detail.expiresAt)) {
     throw new Error("Link rating telah kadaluarsa (batas waktu 1 jam telah terlewati). Silakan hubungi admin.");
   }
 

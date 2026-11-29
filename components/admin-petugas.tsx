@@ -936,6 +936,7 @@ export function AdminPetugasView({ currentUser, initialTab = "absensi" }: AdminP
       </div>
 
       {/* Navigation Tabs */}
+      {initialTab === "absensi" && (
       <div
         style={{
           display: "flex",
@@ -954,22 +955,6 @@ export function AdminPetugasView({ currentUser, initialTab = "absensi" }: AdminP
           Absensi Hari Ini
         </Button>
         <Button
-          variant={activeTab === "laporan" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setActiveTab("laporan")}
-        >
-          <CalendarDays size={15} />
-          Rekap & Laporan
-        </Button>
-        <Button
-          variant={activeTab === "income" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setActiveTab("income")}
-        >
-          <Coins size={15} />
-          Income Petugas
-        </Button>
-        <Button
           variant={activeTab === "petugas" ? "default" : "outline"}
           size="sm"
           onClick={() => setActiveTab("petugas")}
@@ -978,6 +963,7 @@ export function AdminPetugasView({ currentUser, initialTab = "absensi" }: AdminP
           Daftar Petugas ({officers.length})
         </Button>
       </div>
+      )}
 
       {notice && (
         <div

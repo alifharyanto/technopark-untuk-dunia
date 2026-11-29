@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBookingRatingByToken, submitBookingRating } from "@/lib/db";
+import { isRatingLinkExpired } from "@/lib/rating-link";
 
 export async function GET(
   _request: Request,
@@ -26,11 +27,14 @@ export async function GET(
       });
     }
 
-    if (new Date(data.expiresAt).getTime() < Date.now()) {
+    if (isRatingLinkExpired(data.expiresAt)) {
       return NextResponse.json({
         status: "expired",
         bookingCode: data.bookingCode,
         expiresAt: data.expiresAt,
+        serviceType: data.serviceType,
+        problem: data.problem,
+        printDescription: data.printDescription,
       });
     }
 
