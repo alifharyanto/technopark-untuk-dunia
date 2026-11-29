@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { isAdminRequest, unauthorizedAdminResponse } from "@/lib/admin-auth";
 import { createOrRenewRatingLink, getBookingRatingByCode } from "@/lib/db";
 import { getSiteOrigin } from "@/lib/site-url";
-import { isRatingLinkExpired } from "@/lib/rating-link";
 
 export async function GET(request: Request) {
   if (!isAdminRequest(request)) return unauthorizedAdminResponse();
@@ -20,7 +19,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Belum ada link rating untuk kode ini." }, { status: 404 });
     }
 
-    const isExpired = isRatingLinkExpired(existing.expiresAt);
+    const isExpired = new Date(existing.expiresAt).getTime() < Date.now();
     const status = existing.rating !== null ? "completed" : isExpired ? "expired" : "active";
 
     return NextResponse.json({

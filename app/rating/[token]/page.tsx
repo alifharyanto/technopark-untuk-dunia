@@ -145,9 +145,9 @@ function RatingContent() {
               <div className="w-16 h-16 bg-amber-100 dark:bg-amber-950/60 rounded-full flex items-center justify-center mx-auto text-amber-600">
                 <Clock size={32} />
               </div>
-              <h1 className="text-xl font-bold text-amber-800 dark:text-amber-300">Link Rating Telah Kadaluarsa</h1>
-              <p className="text-sm text-[var(--text)] leading-relaxed">
-                Link penilaian untuk <strong>{data.printDescription || data.problem || data.bookingCode}</strong> telah melewati batas waktu 1 jam. Link ini otomatis dinonaktifkan.
+              <h1 className="text-xl font-bold text-amber-700 dark:text-amber-400">Link Rating Telah Kadaluarsa</h1>
+              <p className="text-sm text-[var(--muted)] leading-relaxed">
+                Link penilaian untuk pengerjaan <strong>{data.bookingCode}</strong> telah melewati batas waktu 1 jam. Demi mencegah spam dan penyalahgunaan, link ini otomatis dinonaktifkan.
               </p>
               <p className="text-xs text-[var(--muted)]">
                 Jika Anda ingin menyampaikan ulasan atau pertanyaan, silakan hubungi admin kami melalui WhatsApp.

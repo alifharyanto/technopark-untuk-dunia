@@ -8,7 +8,6 @@ import {
 import {
   deleteAdminUser,
   getAdminUserById,
-  setAdminPasswordMode,
   getAdminUserByUsername,
   updateAdminUser,
 } from "@/lib/db";
@@ -95,17 +94,6 @@ export async function PATCH(request: Request, context: RouteParams) {
 
     if (Array.isArray(body.permissions)) {
       updatePayload.permissions = body.permissions.filter((p: unknown): p is string => typeof p === "string");
-    }
-
-    if (body.passwordMode === "default" || body.passwordMode === "random") {
-      const rotation = await setAdminPasswordMode(userId, body.passwordMode);
-      return NextResponse.json({
-        success: true,
-        message: body.passwordMode === "random"
-          ? `Mode password acak diaktifkan. Password baru: ${rotation.passwordPlain}`
-          : `Password akun dikembalikan ke default: ${rotation.passwordPlain}`,
-        user: await getAdminUserById(userId),
-      });
     }
 
     if (typeof body.password === "string" && body.password.length > 0) {

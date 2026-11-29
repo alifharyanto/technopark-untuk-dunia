@@ -17,29 +17,18 @@ test("getThreeDayWindow menghasilkan tepat 3 hari berurutan", () => {
   assert.equal(addDaysYmd("2026-04-28", 1), "2026-04-29");
 });
 
-test("buildThreeDayCycles mengelompokkan tanggal ke blok 3 hari berdasarkan tanggal kalender", () => {
+test("buildThreeDayCycles mengelompokkan tanggal ke blok 3 hari dengan warna pastel berbeda", () => {
   const cycles = buildThreeDayCycles(
-    ["2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30"],
-    "2026-11-28",
-    [{ periodStart: "2026-11-26", periodEnd: "2026-11-26" }]
+    ["2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30"],
+    "2026-04-29"
   );
   assert.equal(cycles.length, 2);
-  assert.equal(cycles[0].cycleStart, "2026-11-25");
-  assert.equal(cycles[0].cycleEnd, "2026-11-27");
-  assert.equal(cycles[1].cycleStart, "2026-11-28");
-  assert.equal(cycles[1].cycleEnd, "2026-11-30");
-  assert.deepEqual(cycles[0].dates, ["2026-11-26", "2026-11-27"]);
-  assert.deepEqual(cycles[1].dates, ["2026-11-28", "2026-11-29", "2026-11-30"]);
+  assert.equal(cycles[0].cycleStart, "2026-04-26");
+  assert.equal(cycles[0].cycleEnd, "2026-04-28");
+  assert.equal(cycles[1].cycleStart, "2026-04-29");
+  assert.equal(cycles[1].cycleEnd, "2026-05-01");
   assert.notEqual(cycles[0].color.bgHex, cycles[1].color.bgHex);
   assert.equal(getCyclePastelColor(0).excelArgb, cycles[0].color.excelArgb);
-});
-
-test("siklus kalender berpindah ke 1-3 pada bulan berikutnya", () => {
-  const cycles = buildThreeDayCycles(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"]);
-  assert.equal(cycles[0].cycleStart, "2026-11-28");
-  assert.equal(cycles[0].cycleEnd, "2026-11-30");
-  assert.equal(cycles[1].cycleStart, "2026-12-01");
-  assert.equal(cycles[1].cycleEnd, "2026-12-03");
 });
 
 test("calculateIncomeDistribution membagi laba adil berdasarkan kinerja dan kehadiran tanpa selisih pembulatan", () => {

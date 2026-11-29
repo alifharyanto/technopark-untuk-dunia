@@ -136,9 +136,7 @@ interface AdminPetugasProps {
     role: "superadmin" | "admin_tefa" | "admin";
     className?: string;
   } | null;
-  mode?: "absensi" | "laporan" | "income";
-  initialIncomePeriod?: { start: string; end: string } | null;
-  onOpenIncomePage?: (start: string, end: string) => void;
+  initialTab?: "absensi" | "laporan" | "income" | "petugas";
 }
 
 type PetugasTab = "absensi" | "laporan" | "income" | "petugas";
@@ -206,13 +204,8 @@ function statusBadgeStyle(status: AttendanceStatus) {
   }
 }
 
-export function AdminPetugasView({
-  currentUser,
-  mode = "absensi",
-  initialIncomePeriod,
-  onOpenIncomePage,
-}: AdminPetugasProps) {
-  const [activeTab, setActiveTab] = useState<PetugasTab>(mode);
+export function AdminPetugasView({ currentUser, initialTab = "absensi" }: AdminPetugasProps) {
+  const [activeTab, setActiveTab] = useState<PetugasTab>(initialTab);
   const [officers, setOfficers] = useState<Officer[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [incomePeriods, setIncomePeriods] = useState<IncomePeriodRecord[]>([]);
@@ -236,15 +229,8 @@ export function AdminPetugasView({
   const [notice, setNotice] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   useEffect(() => {
-    setActiveTab(mode);
-  }, [mode]);
-
-  useEffect(() => {
-    if (mode === "income" && initialIncomePeriod) {
-      setIncomeStart(initialIncomePeriod.start);
-      setIncomeEnd(initialIncomePeriod.end);
-    }
-  }, [mode, initialIncomePeriod]);
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   const threeDays = useMemo(() => {
     return getThreeDayWindow(cycleState.cycleStartDate);
@@ -872,10 +858,6 @@ export function AdminPetugasView({
   }, [threeDays, todayInCycle, cycleState.jakartaToday]);
 
   const jumpToIncomePeriod = (start: string, end: string) => {
-    if (mode !== "income" && onOpenIncomePage) {
-      onOpenIncomePage(start, end);
-      return;
-    }
     setIncomeStart(start);
     setIncomeEnd(end);
     populateIncomePeriod(start, end, attendance, officers, incomePeriods);
@@ -953,35 +935,49 @@ export function AdminPetugasView({
         </Button>
       </div>
 
-      {/* Navigation Tabs (khusus halaman Absensi Petugas) */}
-      {mode === "absensi" && (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "8px",
-            borderBottom: "1px solid var(--admin-border)",
-            paddingBottom: "12px",
-          }}
+      {/* Navigation Tabs */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "8px",
+          borderBottom: "1px solid var(--admin-border)",
+          paddingBottom: "12px",
+        }}
+      >
+        <Button
+          variant={activeTab === "absensi" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setActiveTab("absensi")}
         >
-          <Button
-            variant={activeTab === "absensi" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setActiveTab("absensi")}
-          >
-            <CalendarCheck size={15} />
-            Absensi Hari Ini
-          </Button>
-          <Button
-            variant={activeTab === "petugas" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setActiveTab("petugas")}
-          >
-            <Users size={15} />
-            Daftar Petugas ({officers.length})
-          </Button>
-        </div>
-      )}
+          <CalendarCheck size={15} />
+          Absensi Hari Ini
+        </Button>
+        <Button
+          variant={activeTab === "laporan" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setActiveTab("laporan")}
+        >
+          <CalendarDays size={15} />
+          Rekap & Laporan
+        </Button>
+        <Button
+          variant={activeTab === "income" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setActiveTab("income")}
+        >
+          <Coins size={15} />
+          Income Petugas
+        </Button>
+        <Button
+          variant={activeTab === "petugas" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setActiveTab("petugas")}
+        >
+          <Users size={15} />
+          Daftar Petugas ({officers.length})
+        </Button>
+      </div>
 
       {notice && (
         <div
@@ -2085,7 +2081,7 @@ export function AdminPetugasView({
             <CardHeader>
               <CardTitle style={{ fontSize: "1.05rem" }}>Riwayat Pembagian Income Petugas</CardTitle>
               <CardDescription>
-                Klik baris periode untuk melihat rincian pembagian per petugas, memuat ke kalkulator, atau ekspor ke Excel dari halaman Rekap & Laporan.
+                Klik baris periode untuk melihat rincian pembagian per petugas, memuat ke kalkulator, atau ekspor ke Excel dari tab Rekap & Laporan.
               </CardDescription>
             </CardHeader>
             <CardContent>

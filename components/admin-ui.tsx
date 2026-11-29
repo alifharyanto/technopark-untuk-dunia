@@ -9,7 +9,6 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
-  Coins,
   Database,
   FileSpreadsheet,
   LayoutDashboard,
@@ -56,8 +55,6 @@ export type AdminView =
   | "catalog"
   | "works"
   | "petugas"
-  | "petugas-rekap"
-  | "petugas-income"
   | "petugas-reports"
   | "contacts"
   | "ratings"
@@ -122,8 +119,6 @@ const navigationGroups: {
     label: "Petugas",
     items: [
       { view: "petugas", label: "Absensi Petugas", icon: UsersRound },
-      { view: "petugas-rekap", label: "Rekap & Laporan", icon: CalendarDays, isSub: true },
-      { view: "petugas-income", label: "Income Petugas", icon: Coins, isSub: true },
       { view: "petugas-reports", label: "Laporan Absensi", icon: FileSpreadsheet, isSub: true },
     ],
   },
@@ -189,7 +184,7 @@ function SidebarNavigation({
         }
         if (isSuperAdmin) return true;
         if (item.view === "accounts") return true;
-        if (item.view === "petugas" || item.view === "petugas-rekap" || item.view === "petugas-income" || item.view === "petugas-reports") {
+        if (item.view === "petugas" || item.view === "petugas-reports") {
           return currentUser.permissions.includes("petugas");
         }
         return currentUser.permissions.includes(item.view);

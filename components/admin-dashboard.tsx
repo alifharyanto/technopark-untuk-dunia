@@ -157,8 +157,6 @@ const viewTitles: Record<AdminView, string> = {
   finance: "Keuangan",
   reports: "Laporan",
   petugas: "Absensi Petugas",
-  "petugas-rekap": "Rekap & Laporan",
-  "petugas-income": "Income Petugas",
   "petugas-reports": "Laporan Absensi",
   contacts: "Pesan kontak",
   ratings: "Kelola Rating",
@@ -209,7 +207,6 @@ export default function AdminPage() {
   const [financeSaving, setFinanceSaving] = useState(false);
   const [financeLoading, setFinanceLoading] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<FinanceTransaction | null>(null);
-  const [incomePeriodTarget, setIncomePeriodTarget] = useState<{ start: string; end: string } | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setCurrentTime(new Date()), 0);
@@ -240,9 +237,7 @@ export default function AdminPage() {
       if (data.user) {
         setCurrentUser(data.user);
         if (data.user.role === "admin_tefa" && data.user.permissions?.length > 0) {
-          const isPetugasSubView = view === "petugas-rekap" || view === "petugas-income" || view === "petugas-reports";
-          const allowed = data.user.permissions.includes(view) || (isPetugasSubView && data.user.permissions.includes("petugas"));
-          if (!allowed) {
+          if (!data.user.permissions.includes(view)) {
             setView(data.user.permissions[0] as AdminView);
           }
         }
@@ -372,7 +367,7 @@ export default function AdminPage() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const currentView = new URLSearchParams(window.location.search).get("view");
-      if (["finance", "reports", "works", "bookings", "printing", "orders", "booking-reports", "order-reports", "catalog", "petugas", "petugas-rekap", "petugas-income", "petugas-reports", "scanner", "tools-generator", "history", "contacts", "ratings", "settings-account", "accounts", "database"].includes(currentView ?? "")) setView(currentView as AdminView);
+      if (["finance", "reports", "works", "bookings", "printing", "orders", "booking-reports", "order-reports", "catalog", "petugas", "petugas-reports", "scanner", "tools-generator", "history", "contacts", "ratings", "settings-account", "accounts", "database"].includes(currentView ?? "")) setView(currentView as AdminView);
       if (currentView === "finance") void loadFinanceLedger();
     }, 0);
     return () => window.clearTimeout(timer);
@@ -482,9 +477,9 @@ export default function AdminPage() {
     setView(nextView);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      if (["finance", "reports", "works", "booking-reports", "order-reports", "printing", "tools-generator", "scanner", "petugas", "petugas-rekap", "petugas-income", "petugas-reports", "contacts", "ratings", "settings-account", "accounts"].includes(nextView)) {
+      if (["finance", "reports", "works", "booking-reports", "order-reports", "printing", "tools-generator", "scanner", "petugas", "petugas-reports", "contacts", "ratings", "settings-account", "accounts"].includes(nextView)) {
         url.searchParams.set("view", nextView);
-      } else if (!["booking-reports", "order-reports", "printing", "tools-generator", "scanner", "petugas", "petugas-rekap", "petugas-income", "petugas-reports", "contacts", "ratings", "settings-account", "accounts"].includes(nextView) && url.searchParams.has("view")) {
+      } else if (!["booking-reports", "order-reports", "printing", "tools-generator", "scanner", "petugas", "petugas-reports", "contacts", "ratings", "settings-account", "accounts"].includes(nextView) && url.searchParams.has("view")) {
         for (const key of ["view", "preset", "granularity", "from", "to", "type", "categoryIds"]) url.searchParams.delete(key);
       }
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
@@ -558,7 +553,7 @@ export default function AdminPage() {
             currentUser.role === "admin_tefa" &&
             !(
               currentUser.permissions.includes(view) ||
-              ((view === "petugas-rekap" || view === "petugas-income" || view === "petugas-reports") && currentUser.permissions.includes("petugas"))
+              (view === "petugas-reports" && currentUser.permissions.includes("petugas"))
             ) && (
             <div style={{ padding: "3rem 1.5rem", textAlign: "center", background: "var(--card-bg)", borderRadius: "0.5rem", border: "1px solid var(--border-color)", margin: "1.5rem 0" }}>
               <div style={{ display: "inline-flex", padding: "1rem", borderRadius: "50%", background: "rgba(239, 68, 68, 0.1)", color: "#ef4444", marginBottom: "1rem" }}>
@@ -952,42 +947,14 @@ export default function AdminPage() {
             currentUser.role === "superadmin" ||
             currentUser.permissions.includes("petugas") ||
             currentUser.permissions.includes(view)) &&
-            (view === "petugas" || view === "petugas-rekap" || view === "petugas-income" || view === "petugas-reports") && (
+            (view === "petugas" || view === "petugas-reports") && (
             <>
               <PageHeader
                 breadcrumb="Petugas"
-                title={
-                  view === "petugas"
-                    ? "Absensi Petugas TEFA"
-                    : view === "petugas-rekap"
-                      ? "Rekap & Laporan Absensi"
-                      : view === "petugas-reports"
-                        ? "Laporan Absensi Petugas"
-                        : "Income Petugas TEFA"
-                }
-                description={
-                  view === "petugas"
-                    ? "Absensi harian (terkunci untuk hari ini), daftar petugas aktif, dan reset daftar petugas otomatis setiap 3 hari pukul 14:00 WIB."
-                    : view === "petugas-rekap" || view === "petugas-reports"
-                      ? "Rekapitulasi absensi per siklus 3 hari, harian, bulanan, dan ekspor Excel berwarna."
-                      : "Kalkulator pembagian income per kinerja dan kehadiran serta riwayat pembagian per siklus."
-                }
+                title={view === "petugas" ? "Absensi & Income Petugas TEFA" : "Rekap & Ekspor Laporan Petugas"}
+                description="Absensi harian (terkunci untuk hari ini), reset daftar petugas otomatis 3 hari pukul 14:00 WIB, pembagian income per kinerja, dan ekspor Excel berwarna per siklus."
               />
-              <AdminPetugasView
-                currentUser={currentUser}
-                mode={
-                  view === "petugas-rekap" || view === "petugas-reports"
-                    ? "laporan"
-                    : view === "petugas-income"
-                      ? "income"
-                      : "absensi"
-                }
-                initialIncomePeriod={incomePeriodTarget}
-                onOpenIncomePage={(start, end) => {
-                  setIncomePeriodTarget({ start, end });
-                  navigateToView("petugas-income");
-                }}
-              />
+              <AdminPetugasView currentUser={currentUser} initialTab={view === "petugas-reports" ? "laporan" : "absensi"} />
             </>
           )}
           {view === "ratings" && (

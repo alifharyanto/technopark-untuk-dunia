@@ -39,12 +39,6 @@ export interface AdminUserItem {
   status: "active" | "blocked";
   permissions: string[];
   passwordPlain?: string;
-  passwordRotation?: {
-    mode: "default" | "random";
-    cycleStart: string;
-    passwordPlain: string;
-    nextCycleStart: string;
-  };
   createdAt?: string;
   updatedAt?: string;
 }
@@ -136,28 +130,6 @@ export function AdminAccountsView({ currentUser }: AdminAccountsProps) {
 
   function togglePasswordVisibility(id: number) {
     setVisiblePasswords((prev) => ({ ...prev, [id]: !prev[id] }));
-  }
-
-  async function handleSetPasswordMode(mode: "default" | "random") {
-    if (!detailUser) return;
-    setUserNotice(null);
-    try {
-      const res = await fetch(`/api/v1/admin/users/${detailUser.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ passwordMode: mode }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Gagal mengubah mode password.");
-      setUserNotice({ type: "success", message: data.message || "Mode password berhasil diubah." });
-      await loadUsers();
-      if (data.user) {
-        setDetailUser(data.user);
-        setShowDetailPassword(false);
-      }
-    } catch (err) {
-      setUserNotice({ type: "error", message: err instanceof Error ? err.message : "Gagal mengubah mode password." });
-    }
   }
 
   async function handleCopyPassword(id: number, text?: string) {
@@ -1142,39 +1114,8 @@ export function AdminAccountsView({ currentUser }: AdminAccountsProps) {
                   </div>
                 )}
 
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.25rem" }}>
-                  <div>
-                    <div style={{ fontSize: "0.75rem", fontWeight: 700 }}>Mode Password</div>
-                    <div style={{ fontSize: "0.6875rem", color: "var(--muted-foreground)", marginTop: "0.15rem" }}>
-                      {detailUser.passwordRotation?.mode === "random"
-                        ? `Acak aktif · siklus ${detailUser.passwordRotation.cycleStart} · reset berikutnya ${detailUser.passwordRotation.nextCycleStart}`
-                        : "Password default Admin12345678_"}
-                    </div>
-                  </div>
-                  <div style={{ display: "inline-flex", padding: "0.1875rem", gap: "0.1875rem", borderRadius: "0.5rem", border: "1px solid var(--border-color)", background: "var(--muted-bg)" }}>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={detailUser.passwordRotation?.mode === "default" ? "default" : "ghost"}
-                      onClick={() => handleSetPasswordMode("default")}
-                      style={{ height: "1.875rem", fontSize: "0.75rem" }}
-                    >
-                      Default
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={detailUser.passwordRotation?.mode === "random" ? "default" : "ghost"}
-                      onClick={() => handleSetPasswordMode("random")}
-                      style={{ height: "1.875rem", fontSize: "0.75rem" }}
-                    >
-                      Acak 3 Hari
-                    </Button>
-                  </div>
-                </div>
-
                 <div style={{ fontSize: "0.75rem", color: "var(--muted-foreground)" }}>
-                  ℹ️ Sistem otomatis menyimpan enkripsi hash untuk login dan menampilkan password plaintext kepada Superadmin. Mode acak berubah saat hari ke-1 siklus 3 hari baru.
+                  ℹ️ Sistem secara otomatis menyimpan enkripsi hash untuk autentikasi login yang aman dan salinan plaintext untuk kemudahan administrasi Superadmin.
                 </div>
               </div>
 
