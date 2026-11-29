@@ -1,17 +1,20 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
+import { pbkdf2Sync, randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 import type { Booking, BookingCustomerDetails, CatalogItem, CatalogOrder, CatalogOrderCustomerDetails, ContactMessage, FinanceLedger, FinanceTransaction, KaryaItem } from "@/lib/data";
 import { generateUniqueKaryaSlug } from "@/lib/karya-slug";
 import { createCatalogSlug } from "@/lib/catalog-slug";
+import { RATING_LINK_DURATION_MS, isRatingLinkExpired } from "@/lib/rating-link";
+import { DEFAULT_ADMIN_PASSWORD, generateRandomAdminPassword } from "@/lib/admin-password";
 import {
   addDaysYmd,
   calculateIncomeDistribution,
   diffDaysYmd,
   getJakartaNowParts,
+  getThreeDayCycleWindowForDate,
   isValidYmd,
   type IncomeMemberInput,
 } from "@/lib/tefa-petugas";
@@ -1142,11 +1145,22 @@ export async function getShiftWhatsAppPhone(): Promise<string> {
 export type AdminRole = "superadmin" | "admin_tefa";
 export type AdminStatus = "active" | "blocked";
 
+export type AdminPasswordMode = "default" | "random";
+
+export interface AdminPasswordRotationState {
+  mode: AdminPasswordMode;
+  cycleStart: string;
+  passwordPlain: string;
+  passwordHash: string;
+  nextCycleStart: string;
+}
+
 export interface AdminUserRecord {
   id: number;
   username: string;
   passwordHash: string;
   passwordPlain: string;
+  passwordRotation?: AdminPasswordRotationState;
   role: AdminRole;
   className: string;
   status: AdminStatus;
@@ -1203,6 +1217,15 @@ export interface RawQueryResult {
 export async function ensureEssentialColumns(pool: Pool): Promise<void> {
   const alters = [
     "ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS password_plain VARCHAR(255) NOT NULL DEFAULT '' AFTER password_hash",
+    `CREATE TABLE IF NOT EXISTS admin_password_rotations (
+      admin_user_id INT UNSIGNED NOT NULL,
+      mode ENUM('default', 'random') NOT NULL DEFAULT 'default',
+      cycle_start CHAR(10) NOT NULL,
+      password_plain VARCHAR(255) NOT NULL DEFAULT '',
+      password_hash VARCHAR(255) NOT NULL,
+      updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+      PRIMARY KEY (admin_user_id)
+    )`,
     "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_name VARCHAR(120) NOT NULL DEFAULT '' AFTER category",
     "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_team VARCHAR(120) NOT NULL DEFAULT '' AFTER creator_name",
     "ALTER TABLE karya ADD COLUMN IF NOT EXISTS creator_class VARCHAR(60) NOT NULL DEFAULT '' AFTER creator_team",
@@ -1344,6 +1367,109 @@ export async function ensurePasswordPlainColumn(pool: Pool): Promise<void> {
   isPasswordPlainEnsured = true;
 }
 
+function hashAdminPassword(password: string): string {
+  const salt = randomBytes(16).toString("hex");
+  const hash = pbkdf2Sync(password, salt, 100000, 64, "sha512").toString("hex");
+  return `pbkdf2:sha512:100000:${salt}:${hash}`;
+}
+
+async function ensureAdminPasswordRotationsTable(pool: Pool): Promise<void> {
+  await pool.execute(
+    `CREATE TABLE IF NOT EXISTS admin_password_rotations (
+      admin_user_id INT UNSIGNED NOT NULL,
+      mode ENUM('default', 'random') NOT NULL DEFAULT 'default',
+      cycle_start CHAR(10) NOT NULL,
+      password_plain VARCHAR(255) NOT NULL DEFAULT '',
+      password_hash VARCHAR(255) NOT NULL,
+      updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+      PRIMARY KEY (admin_user_id)
+    )`
+  );
+}
+
+export async function syncAdminPasswordRotation(
+  adminUserId: number,
+  requestedMode?: AdminPasswordMode,
+  forceRandom = false,
+): Promise<AdminPasswordRotationState> {
+  const pool = await getPool();
+  await ensureAdminPasswordRotationsTable(pool);
+  const jakartaToday = getJakartaNowParts().dateStr;
+  const [todayCycleStart, todayCycleEnd] = getThreeDayCycleWindowForDate(jakartaToday);
+  const nextCycleStart = addDaysYmd(todayCycleEnd, 1);
+
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT mode, cycle_start AS cycleStart, password_plain AS passwordPlain, password_hash AS passwordHash
+     FROM admin_password_rotations WHERE admin_user_id = ? LIMIT 1`,
+    [adminUserId]
+  );
+
+  const existing = rows[0] ? {
+    mode: rows[0].mode === "random" ? "random" as const : "default" as const,
+    cycleStart: String(rows[0].cycleStart || ""),
+    passwordPlain: String(rows[0].passwordPlain || ""),
+    passwordHash: String(rows[0].passwordHash || ""),
+  } : null;
+
+  const [adminRows] = await pool.execute<RowDataPacket[]>(
+    `SELECT password_plain AS passwordPlain, password_hash AS passwordHash FROM admin_users WHERE id = ? LIMIT 1`,
+    [adminUserId]
+  );
+  const adminPasswordPlain = String(adminRows[0]?.passwordPlain || "");
+  const adminPasswordHash = String(adminRows[0]?.passwordHash || "");
+
+  let mode: AdminPasswordMode = requestedMode ?? existing?.mode ?? "default";
+  let passwordPlain: string;
+
+  if (mode === "default") {
+    passwordPlain = DEFAULT_ADMIN_PASSWORD;
+  } else if (requestedMode === "random" || forceRandom || !existing || existing.cycleStart !== todayCycleStart) {
+    passwordPlain = generateRandomAdminPassword();
+  } else {
+    passwordPlain = String(rows[0].passwordPlain || generateRandomAdminPassword());
+  }
+
+  let passwordHash = existing && existing.mode === mode && existing.passwordPlain === passwordPlain && existing.passwordHash
+    ? existing.passwordHash
+    : hashAdminPassword(passwordPlain);
+
+  let needsUpdate = !existing || existing.mode !== mode || existing.cycleStart !== todayCycleStart || requestedMode === "random" || forceRandom || requestedMode === "default";
+
+  if (!requestedMode && existing && adminPasswordPlain && existing.passwordPlain !== adminPasswordPlain) {
+    passwordPlain = adminPasswordPlain;
+    passwordHash = adminPasswordHash;
+    needsUpdate = true;
+  }
+
+  if (needsUpdate) {
+    await pool.execute(
+      `INSERT INTO admin_password_rotations
+       (admin_user_id, mode, cycle_start, password_plain, password_hash)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+       mode = VALUES(mode), cycle_start = VALUES(cycle_start),
+       password_plain = VALUES(password_plain), password_hash = VALUES(password_hash)`,
+      [adminUserId, mode, todayCycleStart, passwordPlain, passwordHash]
+    );
+    await pool.execute(
+      `UPDATE admin_users SET password_hash = ?, password_plain = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?`,
+      [passwordHash, passwordPlain, adminUserId]
+    );
+  }
+
+  return {
+    mode,
+    cycleStart: todayCycleStart,
+    passwordPlain,
+    passwordHash,
+    nextCycleStart,
+  };
+}
+
+export async function setAdminPasswordMode(adminUserId: number, mode: AdminPasswordMode): Promise<AdminPasswordRotationState> {
+  return syncAdminPasswordRotation(adminUserId, mode, mode === "random");
+}
+
 function parsePermissionsJson(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === "string");
   if (typeof raw === "string") {
@@ -1371,11 +1497,14 @@ export async function getAdminUserByUsername(username: string): Promise<AdminUse
     );
     if (!rows.length) return null;
     const row = rows[0];
+    const passwordRotation = await syncAdminPasswordRotation(Number(row.id));
+    const latestRow = await getAdminUserById(Number(row.id));
     return {
       id: Number(row.id),
       username: String(row.username),
-      passwordHash: String(row.passwordHash),
-      passwordPlain: String(row.passwordPlain || ""),
+      passwordHash: latestRow?.passwordHash || String(row.passwordHash),
+      passwordPlain: passwordRotation.passwordPlain,
+      passwordRotation,
       role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
       className: String(row.className || ""),
       status: row.status === "blocked" ? "blocked" : "active",
@@ -1425,11 +1554,13 @@ export async function getAdminUserById(id: number): Promise<AdminUserRecord | nu
     );
     if (!rows.length) return null;
     const row = rows[0];
+    const passwordRotation = await syncAdminPasswordRotation(Number(row.id));
     return {
       id: Number(row.id),
       username: String(row.username),
-      passwordHash: String(row.passwordHash),
-      passwordPlain: String(row.passwordPlain || ""),
+      passwordHash: passwordRotation.passwordHash,
+      passwordPlain: passwordRotation.passwordPlain,
+      passwordRotation,
       role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
       className: String(row.className || ""),
       status: row.status === "blocked" ? "blocked" : "active",
@@ -1476,16 +1607,20 @@ export async function listAdminUsers(): Promise<AdminUserPublic[]> {
               created_at AS createdAt, updated_at AS updatedAt
        FROM admin_users ORDER BY role DESC, created_at ASC`,
     );
-    return rows.map((row) => ({
+    return await Promise.all(rows.map(async (row) => {
+      const passwordRotation = await syncAdminPasswordRotation(Number(row.id));
+      return {
       id: Number(row.id),
       username: String(row.username),
-      passwordPlain: String(row.passwordPlain || ""),
+      passwordPlain: passwordRotation.passwordPlain,
       role: row.role === "superadmin" ? "superadmin" : "admin_tefa",
       className: String(row.className || ""),
       status: row.status === "blocked" ? "blocked" : "active",
       permissions: parsePermissionsJson(row.permissions),
+      passwordRotation,
       createdAt: new Date(`${String(row.createdAt).replace(" ", "T")}Z`).toISOString(),
       updatedAt: new Date(`${String(row.updatedAt).replace(" ", "T")}Z`).toISOString(),
+      };
     }));
   } catch (err: any) {
     if (err?.code === "ER_BAD_FIELD_ERROR" || String(err?.message).includes("password_plain")) {
@@ -1929,7 +2064,8 @@ export async function getBookingRatingByCode(bookingCode: string): Promise<Booki
   const [rows] = await pool.execute<RowDataPacket[]>(
     `SELECT id, booking_code AS bookingCode, token, rating, review,
             customer_name AS customerName, is_hidden AS isHidden,
-            created_at AS createdAt, expires_at AS expiresAt, rated_at AS ratedAt
+            created_at AS createdAt, UNIX_TIMESTAMP(expires_at) * 1000 AS expiresAtEpoch,
+            rated_at AS ratedAt
      FROM booking_ratings
      WHERE booking_code = ?
      ORDER BY id DESC LIMIT 1`,
@@ -1946,7 +2082,7 @@ export async function getBookingRatingByCode(bookingCode: string): Promise<Booki
     customerName: row.customerName ? String(row.customerName) : null,
     isHidden: Boolean(row.isHidden),
     createdAt: new Date(row.createdAt).toISOString(),
-    expiresAt: new Date(row.expiresAt).toISOString(),
+    expiresAt: new Date(Number(row.expiresAtEpoch)).toISOString(),
     ratedAt: row.ratedAt ? new Date(row.ratedAt).toISOString() : null,
   };
 }
@@ -1956,7 +2092,8 @@ export async function getBookingRatingByToken(token: string): Promise<BookingRat
   await ensureEssentialColumns(pool);
   const [rows] = await pool.execute<RowDataPacket[]>(
     `SELECT r.id, r.booking_code AS bookingCode, r.token, r.rating, r.review,
-            r.created_at AS createdAt, r.expires_at AS expiresAt, r.rated_at AS ratedAt,
+            r.created_at AS createdAt, UNIX_TIMESTAMP(r.expires_at) * 1000 AS expiresAtEpoch,
+            r.rated_at AS ratedAt,
             r.is_hidden AS isHidden,
             COALESCE(r.customer_name, b.name, o.name) AS customerName,
             COALESCE(b.service_type, 'catalog_order') AS serviceType,
@@ -1980,7 +2117,7 @@ export async function getBookingRatingByToken(token: string): Promise<BookingRat
     customerName: row.customerName ? String(row.customerName) : undefined,
     isHidden: Boolean(row.isHidden),
     createdAt: new Date(row.createdAt).toISOString(),
-    expiresAt: new Date(row.expiresAt).toISOString(),
+    expiresAt: new Date(Number(row.expiresAtEpoch)).toISOString(),
     ratedAt: row.ratedAt ? new Date(row.ratedAt).toISOString() : null,
     serviceType: row.serviceType ? String(row.serviceType) : undefined,
     problem: row.problem ? String(row.problem) : undefined,
@@ -2014,7 +2151,7 @@ export async function createOrRenewRatingLink(bookingCode: string, forceRenew = 
 
   const now = Date.now();
   // Jika link masih aktif (belum 1 jam) dan tidak dipaksa renew
-  if (existing && !forceRenew && new Date(existing.expiresAt).getTime() > now) {
+  if (existing && !forceRenew && !isRatingLinkExpired(existing.expiresAt, now)) {
     return {
       status: "active",
       token: existing.token,
@@ -2024,18 +2161,17 @@ export async function createOrRenewRatingLink(bookingCode: string, forceRenew = 
 
   // Buat token baru berlaku 1 jam dari sekarang
   const token = randomBytes(16).toString("hex");
-  const expiresAtDate = new Date(now + 60 * 60 * 1000);
-  const expiresAtSql = expiresAtDate.toISOString().slice(0, 19).replace("T", " ");
+  const expiresAtDate = new Date(now + RATING_LINK_DURATION_MS);
 
   if (existing) {
     await pool.execute(
-      `UPDATE booking_ratings SET token = ?, expires_at = ?, created_at = CURRENT_TIMESTAMP WHERE id = ?`,
-      [token, expiresAtSql, existing.id]
+      `UPDATE booking_ratings SET token = ?, expires_at = TIMESTAMPADD(MINUTE, 60, UTC_TIMESTAMP()), created_at = UTC_TIMESTAMP() WHERE id = ?`,
+      [token, existing.id]
     );
   } else {
     await pool.execute(
-      `INSERT INTO booking_ratings (booking_code, token, expires_at) VALUES (?, ?, ?)`,
-      [bookingCode.trim(), token, expiresAtSql]
+      `INSERT INTO booking_ratings (booking_code, token, expires_at) VALUES (?, ?, TIMESTAMPADD(MINUTE, 60, UTC_TIMESTAMP()))`,
+      [bookingCode.trim(), token]
     );
   }
 
@@ -2067,7 +2203,7 @@ export async function submitBookingRating(
   if (detail.rating !== null) {
     throw new Error("Pengerjaan ini sudah pernah diberi penilaian.");
   }
-  if (new Date(detail.expiresAt).getTime() < Date.now()) {
+  if (isRatingLinkExpired(detail.expiresAt)) {
     throw new Error("Link rating telah kadaluarsa (batas waktu 1 jam telah terlewati). Silakan hubungi admin.");
   }
 
@@ -2568,21 +2704,24 @@ export async function checkAndResetTefaOfficers(): Promise<TefaCycleState> {
   let lastResetAt: string = (await getAppSetting("tefa_last_cycle_reset_at")) ?? "";
   let wasAutoReset = false;
 
+  const [todayCycleStart, todayCycleEnd] = getThreeDayCycleWindowForDate(jakarta.dateStr);
+
   if (!isValidYmd(cycleStartDate)) {
-    cycleStartDate = jakarta.dateStr;
+    cycleStartDate = todayCycleStart;
     await setAppSetting("tefa_cycle_start_date", cycleStartDate);
   }
 
-  const nextResetDate = addDaysYmd(cycleStartDate, 3);
+  const [storedCycleStart] = getThreeDayCycleWindowForDate(cycleStartDate);
+  const nextResetDate = todayCycleStart;
   const shouldAutoReset =
-    jakarta.dateStr > nextResetDate ||
-    (jakarta.dateStr === nextResetDate && jakarta.hour >= 14);
+    storedCycleStart !== todayCycleStart &&
+    (jakarta.dateStr > todayCycleStart ||
+      (jakarta.dateStr === todayCycleStart && jakarta.hour >= 14));
 
   if (shouldAutoReset) {
     await pool.execute(`DELETE FROM tefa_officers`);
-    cycleStartDate = jakarta.dateStr;
     lastResetAt = new Date().toISOString();
-    await setAppSetting("tefa_cycle_start_date", cycleStartDate);
+    await setAppSetting("tefa_cycle_start_date", todayCycleStart);
     await setAppSetting("tefa_last_cycle_reset_at", lastResetAt);
     wasAutoReset = true;
   }
@@ -2590,9 +2729,9 @@ export async function checkAndResetTefaOfficers(): Promise<TefaCycleState> {
   return {
     jakartaToday: jakarta.dateStr,
     jakartaHour: jakarta.hour,
-    cycleStartDate,
-    cycleEndDate: addDaysYmd(cycleStartDate, 2),
-    nextResetDate: addDaysYmd(cycleStartDate, 3),
+    cycleStartDate: todayCycleStart,
+    cycleEndDate: todayCycleEnd,
+    nextResetDate,
     resetHourWib: 14,
     lastResetAt,
     wasAutoReset,
@@ -2605,16 +2744,18 @@ export async function resetTefaOfficersCycleNow(): Promise<TefaCycleState> {
   const jakarta = getJakartaNowParts();
   const nowIso = new Date().toISOString();
 
+  const [cycleStartDate, cycleEndDate] = getThreeDayCycleWindowForDate(jakarta.dateStr);
+
   await pool.execute(`DELETE FROM tefa_officers`);
-  await setAppSetting("tefa_cycle_start_date", jakarta.dateStr);
+  await setAppSetting("tefa_cycle_start_date", cycleStartDate);
   await setAppSetting("tefa_last_cycle_reset_at", nowIso);
 
   return {
     jakartaToday: jakarta.dateStr,
     jakartaHour: jakarta.hour,
-    cycleStartDate: jakarta.dateStr,
-    cycleEndDate: addDaysYmd(jakarta.dateStr, 2),
-    nextResetDate: addDaysYmd(jakarta.dateStr, 3),
+    cycleStartDate,
+    cycleEndDate,
+    nextResetDate: addDaysYmd(cycleEndDate, 1),
     resetHourWib: 14,
     lastResetAt: nowIso,
     wasAutoReset: false,

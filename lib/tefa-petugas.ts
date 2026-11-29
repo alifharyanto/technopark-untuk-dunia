@@ -127,6 +127,18 @@ export function getThreeDayWindow(cycleStartDate: string): [string, string, stri
   ];
 }
 
+export function getThreeDayCycleWindowForDate(dateStr: string): [string, string] {
+  if (!isValidYmd(dateStr)) return [dateStr, dateStr];
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const startDay = day - ((day - 1) % 3);
+  const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+  const [endYear, endMonth, endDay] = monthEnd.split("-").map(Number);
+  const endInMonth = Math.min(startDay + 2, endDay);
+  const startDate = `${year}-${String(month).padStart(2, "0")}-${String(startDay).padStart(2, "0")}`;
+  const endDate = `${endYear}-${String(endMonth).padStart(2, "0")}-${String(endInMonth).padStart(2, "0")}`;
+  return [startDate, endDate];
+}
+
 export function formatDateIdShort(dateStr: string): string {
   if (!isValidYmd(dateStr)) return dateStr;
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -195,91 +207,34 @@ export interface ThreeDayCycleGroup {
  */
 export function buildThreeDayCycles(
   attendanceDates: string[],
-  activeCycleStart?: string,
-  knownPeriods: Array<{ periodStart: string; periodEnd: string }> = []
+  _activeCycleStart?: string,
+  _knownPeriods: Array<{ periodStart: string; periodEnd: string }> = []
 ): ThreeDayCycleGroup[] {
-  const uniqueSet = new Set<string>();
-  for (const d of attendanceDates) {
-    if (isValidYmd(d)) uniqueSet.add(d);
-  }
-  if (activeCycleStart && isValidYmd(activeCycleStart)) {
-    uniqueSet.add(activeCycleStart);
-  }
-  for (const p of knownPeriods) {
-    if (isValidYmd(p.periodStart)) uniqueSet.add(p.periodStart);
-  }
-
-  const sortedDates = Array.from(uniqueSet).sort();
+  const sortedDates = Array.from(
+    new Set(attendanceDates.filter((date) => isValidYmd(date)))
+  ).sort();
   if (sortedDates.length === 0) return [];
 
-  const sortedKnown = [...knownPeriods]
-    .filter((p) => isValidYmd(p.periodStart) && isValidYmd(p.periodEnd))
-    .sort((a, b) => a.periodStart.localeCompare(b.periodStart));
-
   const cycles: ThreeDayCycleGroup[] = [];
-  let cursorStart = "";
-  let cursorEnd = "";
-
-  const pushCycle = (start: string, end: string) => {
-    const idx = cycles.length;
-    cycles.push({
-      cycleIndex: idx,
-      cycleStart: start,
-      cycleEnd: end,
-      label: formatCycleRangeLabel(start, end),
-      dates: [],
-      color: getCyclePastelColor(idx),
-    });
-  };
 
   for (const date of sortedDates) {
-    // Check if date falls inside an explicit known income period
-    const matchedKnown = sortedKnown.find(
-      (p) => date >= p.periodStart && date <= p.periodEnd
-    );
+    const [cycleStart, cycleEnd] = getThreeDayCycleWindowForDate(date);
+    let cycle = cycles.find((item) => item.cycleStart === cycleStart);
 
-    if (matchedKnown) {
-      if (matchedKnown.periodStart !== cursorStart || matchedKnown.periodEnd !== cursorEnd) {
-        cursorStart = matchedKnown.periodStart;
-        cursorEnd = matchedKnown.periodEnd;
-        pushCycle(cursorStart, cursorEnd);
-      }
-      cycles[cycles.length - 1].dates.push(date);
-      continue;
+    if (!cycle) {
+      const cycleIndex = cycles.length;
+      cycle = {
+        cycleIndex,
+        cycleStart,
+        cycleEnd,
+        label: formatCycleRangeLabel(cycleStart, cycleEnd),
+        dates: [],
+        color: getCyclePastelColor(cycleIndex),
+      };
+      cycles.push(cycle);
     }
 
-    // Align with activeCycleStart if date >= activeCycleStart
-    if (activeCycleStart && isValidYmd(activeCycleStart) && date >= activeCycleStart) {
-      const offset = diffDaysYmd(activeCycleStart, date);
-      const bucket = Math.floor(offset / 3);
-      const start = addDaysYmd(activeCycleStart, bucket * 3);
-      const end = addDaysYmd(start, 2);
-      if (start !== cursorStart || end !== cursorEnd) {
-        cursorStart = start;
-        cursorEnd = end;
-        pushCycle(cursorStart, cursorEnd);
-      }
-      cycles[cycles.length - 1].dates.push(date);
-      continue;
-    }
-
-    if (!cursorStart || date > cursorEnd) {
-      cursorStart = date;
-      // If there's a known period or activeCycleStart right after within 2 days, stop before it
-      let tentativeEnd = addDaysYmd(date, 2);
-      if (activeCycleStart && isValidYmd(activeCycleStart) && activeCycleStart > date && activeCycleStart <= tentativeEnd) {
-        tentativeEnd = addDaysYmd(activeCycleStart, -1);
-      }
-      for (const kp of sortedKnown) {
-        if (kp.periodStart > date && kp.periodStart <= tentativeEnd) {
-          tentativeEnd = addDaysYmd(kp.periodStart, -1);
-        }
-      }
-      cursorEnd = tentativeEnd < cursorStart ? cursorStart : tentativeEnd;
-      pushCycle(cursorStart, cursorEnd);
-    }
-
-    cycles[cycles.length - 1].dates.push(date);
+    cycle.dates.push(date);
   }
 
   return cycles;

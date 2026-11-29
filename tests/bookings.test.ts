@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { bookingCustomerDetailsSchema } from "../lib/booking-customer-schema";
 import { formatWhatsAppPhone } from "../lib/utils";
+import { DEFAULT_ADMIN_PASSWORD, generateRandomAdminPassword } from "../lib/admin-password";
+import { formatRatingLinkRemaining, isRatingLinkExpired } from "../lib/rating-link";
 
 test("data pelanggan booking validasi dan normalisasi kolom yang dapat diubah", () => {
   const result = bookingCustomerDetailsSchema.safeParse({
@@ -56,6 +58,14 @@ test("formatWhatsAppPhone mengubah awalan 0 menjadi 62 dan menghapus karakter no
   assert.equal(formatWhatsAppPhone("   "), "");
 });
 
+test("mode password admin memiliki default dan suffix acak enam angka", () => {
+  assert.equal(DEFAULT_ADMIN_PASSWORD, "Admin12345678_");
+  for (let i = 0; i < 20; i++) {
+    const generated = generateRandomAdminPassword();
+    assert.match(generated, /^Admin\d{6}$/);
+  }
+});
+
 test("logika masa berlaku link rating 1 jam dan validasi rating", () => {
   const now = new Date();
   const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
@@ -85,4 +95,10 @@ test("logika masa berlaku link rating 1 jam dan validasi rating", () => {
   assert.equal(getStatus({ rating: null, expiresAt: oneHourLater }), "active");
   assert.equal(getStatus({ rating: 5, expiresAt: oneHourLater }), "completed");
   assert.equal(getStatus({ rating: null, expiresAt: oneHourPast }), "expired");
+
+  const startsAt = 1_800_000_000_000;
+  const expiresAt = new Date(startsAt + 60 * 60 * 1000).toISOString();
+  assert.equal(isRatingLinkExpired(expiresAt, startsAt + 59 * 60 * 1000), false);
+  assert.equal(isRatingLinkExpired(expiresAt, startsAt + 60 * 60 * 1000), true);
+  assert.equal(formatRatingLinkRemaining(expiresAt, startsAt + 59 * 60 * 1000), "1 menit");
 });

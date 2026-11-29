@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { generateRatingLink, type RatingLinkResponse } from "@/lib/api";
+import { formatRatingLinkRemaining } from "@/lib/rating-link";
 
 interface AdminRatingDialogProps {
   open: boolean;
@@ -47,6 +48,7 @@ export function AdminRatingDialog({
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedWa, setCopiedWa] = useState(false);
   const [customMessage, setCustomMessage] = useState("");
+  const [remainingLabel, setRemainingLabel] = useState("");
 
   const buildTemplate = (url: string) => {
     const nameStr = customerName ? customerName.trim() : "Kak";
@@ -78,6 +80,25 @@ export function AdminRatingDialog({
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!data?.expiresAt || data.status !== "active") {
+      setRemainingLabel("");
+      return;
+    }
+
+    const updateRemaining = () => {
+      const remaining = formatRatingLinkRemaining(data.expiresAt!);
+      setRemainingLabel(remaining);
+      if (remaining === "0 menit") {
+        setData((current) => current ? { ...current, status: "expired" } : current);
+      }
+    };
+
+    updateRemaining();
+    const timer = window.setInterval(updateRemaining, 1_000);
+    return () => window.clearInterval(timer);
+  }, [data?.expiresAt, data?.status]);
 
   useEffect(() => {
     if (open && bookingCode) {
@@ -129,6 +150,7 @@ export function AdminRatingDialog({
 
   const expiryTimeFormatted = data?.expiresAt
     ? new Date(data.expiresAt).toLocaleTimeString("id-ID", {
+        timeZone: "Asia/Jakarta",
         hour: "2-digit",
         minute: "2-digit",
       }) + " WIB"
@@ -221,7 +243,7 @@ export function AdminRatingDialog({
                 <Clock size={18} />
                 <span>Link Sebelumnya Telah Kadaluarsa</span>
               </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
+              <p className="text-xs text-foreground leading-relaxed">
                 Link rating otomatis kadaluarsa setelah 1 jam untuk mencegah spam. Pelanggan belum memberikan rating.
               </p>
               <Button
@@ -246,7 +268,7 @@ export function AdminRatingDialog({
                   Link Aktif (Berlaku 1 Jam)
                 </span>
                 <span className="text-muted-foreground flex items-center gap-1">
-                  <Clock size={12} /> s/d {expiryTimeFormatted}
+                  <Clock size={12} /> sisa {remainingLabel || expiryTimeFormatted}
                 </span>
               </div>
 
