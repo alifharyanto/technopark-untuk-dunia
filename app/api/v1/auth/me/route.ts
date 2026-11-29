@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, unauthorizedAdminResponse } from "@/lib/admin-auth";
-import { getAdminUserById, getAdminUserByUsername } from "@/lib/db";
+import { getAdminUserById, getAdminUserByUsername, getShiftWhatsAppPhone } from "@/lib/db";
 
 export async function GET(request: Request) {
   const session = getAdminSession(request);
   if (!session) {
     return unauthorizedAdminResponse();
   }
+
+  const whatsappPhone = await getShiftWhatsAppPhone();
 
   // Cek apakah akun masih aktif di database jika id > 0 atau ada di DB
   try {
@@ -29,6 +31,7 @@ export async function GET(request: Request) {
           role: userRecord.role,
           className: userRecord.className,
           status: userRecord.status,
+          whatsappPhone,
           permissions: userRecord.role === "superadmin"
             ? session.permissions
             : userRecord.permissions,
@@ -40,6 +43,10 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({
-    user: session,
+    user: {
+      ...session,
+      status: "active",
+      whatsappPhone,
+    },
   });
 }

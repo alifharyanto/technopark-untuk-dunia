@@ -1,9 +1,13 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Building2, Camera, Code2, Factory, Handshake, MonitorCog, Music2, Network, ShieldCheck, Users, Video, Wallet, Wrench } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, Camera, Code2, Factory, Handshake, MonitorCog, Music2, Network, ShieldCheck, Star, Users, Video, Wallet, Wrench } from "lucide-react";
 import { SectionHeader } from "@/components/site";
 import { ButtonLink } from "@/components/ui/button-link";
 import { aboutMetrics } from "@/lib/mock/public-site";
+import { fetchPublicRatingsList, type PublicRatingListItem } from "@/lib/api";
 
 const heroImage = "/assets/internal/root/program-tefa-siswa-i-smkwb2-img1.jpeg";
 
@@ -124,13 +128,105 @@ export function AboutPartners() {
   );
 }
 
-export function AboutTestimonialsAndSocials() {
+interface AboutTestimonialsAndSocialsProps {
+  realRatings?: PublicRatingListItem[];
+  totalRatingsCount?: number;
+}
+
+export function AboutTestimonialsAndSocials({ realRatings: initialRatings, totalRatingsCount: initialTotal }: AboutTestimonialsAndSocialsProps) {
+  const [realRatings, setRealRatings] = useState<PublicRatingListItem[]>(initialRatings ?? []);
+  const [totalRatingsCount, setTotalRatingsCount] = useState<number | undefined>(initialTotal);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicRatingsList({ limit: 3 })
+      .then((data) => {
+        if (!active) return;
+        if (data.items && data.items.length > 0) {
+          setRealRatings(data.items);
+          setTotalRatingsCount(data.total);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Use real-time ratings if available (up to 3), otherwise fallback to curated testimonials
+  const hasRealRatings = realRatings && realRatings.length > 0;
+  const items = hasRealRatings
+    ? realRatings.slice(0, 3).map((r) => ({
+        id: r.id,
+        quote: r.review || "Pelayanan pengerjaan cepat, rapi, dan memuaskan. Sangat direkomendasikan!",
+        author: r.customerName || "Pelanggan TEFA",
+        role: r.serviceType ? `Layanan ${r.serviceType}` : `Pengerjaan #${r.bookingCode}`,
+        rating: r.rating,
+        date: r.ratedAt ? new Date(r.ratedAt).toLocaleDateString("id-ID", { month: "short", year: "numeric" }) : "",
+      }))
+    : testimonials.map((t, idx) => ({
+        id: idx,
+        quote: t.quote,
+        author: t.author,
+        role: t.role,
+        rating: 5,
+        date: "",
+      }));
+
   return (
     <>
       <section className="about-stitch-section">
         <div className="about-stitch-container">
-          <SectionHeader id="testimonials-title" title="Apa kata mereka?" description="Pengalaman pelanggan setelah perangkat ditangani di workshop." />
-          <div className="testimonials-grid">{testimonials.map((item) => <article className="testimonial-card" key={item.author}><blockquote>“{item.quote}”</blockquote><strong>{item.author}</strong><span>{item.role}</span></article>)}</div>
+          <SectionHeader
+            id="testimonials-title"
+            title="Apa kata mereka?"
+            description="Ulasan nyata dari pelanggan yang telah mempercayakan pengerjaan perangkat di Teaching Factory kami."
+          />
+          <div className="testimonials-grid">
+            {items.map((item) => (
+              <article className="testimonial-card flex flex-col justify-between" key={item.id}>
+                <div>
+                  <div className="flex items-center gap-1 mb-3" aria-label={`Rating ${item.rating} dari 5 bintang`}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        size={15}
+                        className={
+                          star <= item.rating
+                            ? "text-amber-400 fill-amber-400"
+                            : "text-zinc-300 dark:text-zinc-700"
+                        }
+                      />
+                    ))}
+                    {item.date && (
+                      <span className="text-[11px] text-[var(--muted)] ml-auto font-normal">
+                        {item.date}
+                      </span>
+                    )}
+                  </div>
+                  <blockquote>“{item.quote}”</blockquote>
+                </div>
+                <div className="pt-3 border-t border-[var(--line)] mt-3">
+                  <strong>{item.author}</strong>
+                  <span>{item.role}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="text-center pt-8">
+            <ButtonLink
+              href="/rating"
+              variant="outline"
+              className="inline-flex items-center gap-2 border-[var(--line)] bg-[var(--card)] hover:bg-[var(--line)] text-sm px-5 py-2.5 rounded-xl font-medium shadow-sm"
+            >
+              <Star size={16} className="text-amber-500 fill-amber-500" />
+              <span>
+                Lihat Semua Rating & Ulasan Pelanggan
+                {typeof totalRatingsCount === "number" && totalRatingsCount > 0 ? ` (${totalRatingsCount})` : ""}
+              </span>
+              <ArrowRight size={15} />
+            </ButtonLink>
+          </div>
         </div>
       </section>
       <section className="about-stitch-section about-pillars-section">

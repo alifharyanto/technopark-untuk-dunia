@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChangeEvent, FormEvent, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronRight, CircleHelp, MapPin, Paperclip, Store, Upload, X } from "lucide-react";
+import { FormEvent, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, CircleHelp, MapPin, Store } from "lucide-react";
 import { Footer, Header } from "@/components/site";
 import type { Booking } from "@/lib/data";
 import { addBooking } from "@/lib/api";
@@ -16,88 +16,39 @@ import { Textarea } from "@/components/ui/textarea";
 
 type VisitMode = Booking["mode"];
 
-async function prepareAttachment(file: File): Promise<string> {
-  if (file.type.startsWith("video/")) {
-    if (file.size > 800_000) throw new Error(`${file.name}: video harus berukuran maksimal 800 KB.`);
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Video tidak dapat dibaca."));
-      reader.onerror = () => reject(new Error("Video tidak dapat dibaca."));
-      reader.readAsDataURL(file);
-    });
-  }
-  if (!file.type.startsWith("image/")) throw new Error(`${file.name}: format file tidak didukung.`);
-  const source = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Gambar tidak dapat dibaca."));
-    reader.onerror = () => reject(new Error("Gambar tidak dapat dibaca."));
-    reader.readAsDataURL(file);
-  });
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const element = new Image();
-    element.onload = () => resolve(element);
-    element.onerror = () => reject(new Error("Gambar tidak dapat diproses."));
-    element.src = source;
-  });
-  const scale = Math.min(1, 1400 / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Browser tidak dapat memproses gambar.");
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/webp", 0.72);
-}
-
 export default function BookingPage() {
   const router = useRouter();
   const [mode, setMode] = useState<VisitMode>("workshop");
-  const [attachments, setAttachments] = useState<string[]>([]);
-  const [fileNames, setFileNames] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-
-  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
-    event.target.value = "";
-    if (!files.length) return;
-    if (files.length + attachments.length > 3) {
-      setError("Maksimal 3 foto atau video agar data booking tetap ringan.");
-      return;
-    }
-    setError("");
-    setUploading(true);
-    try {
-      const prepared = await Promise.all(files.map(prepareAttachment));
-      setAttachments((current) => [...current, ...prepared]);
-      setFileNames((current) => [...current, ...files.map((file) => file.name)]);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Lampiran gagal diproses.");
-    } finally {
-      setUploading(false);
-    }
-  }
 
   async function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setSubmitting(true);
     const formData = new FormData(event.currentTarget);
     const code = `UD-${new Date().toISOString().slice(2, 10).replaceAll("-", "")}-${crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
     const booking: Omit<Booking, "createdAt" | "status"> = {
       code,
       name: String(formData.get("name") ?? "").trim(),
-      phone: String(formData.get("phone") ?? "").trim(),
+      phone: "",
       email: String(formData.get("email") ?? "").trim(),
       address: String(formData.get("address") ?? "").trim(),
       problem: String(formData.get("problem") ?? "").trim(),
       mode,
-      media: attachments,
+      media: [],
     };
     try {
-      await addBooking(booking);
-      router.push(`/booking/${encodeURIComponent(code)}`);
+      const created = await addBooking(booking);
+      if (created.waUrl) {
+        window.location.href = created.waUrl;
+      } else {
+        router.push(`/booking/${encodeURIComponent(code)}`);
+      }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Booking gagal disimpan. Kurangi lampiran lalu coba lagi.");
+      setError(reason instanceof Error ? reason.message : "Booking gagal disimpan. Coba beberapa saat lagi.");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -113,7 +64,7 @@ export default function BookingPage() {
             <div className="booking-benefits">
               <span><Check size={15} />Konfirmasi jadwal oleh tim</span>
               <span><Check size={15} />Update status dengan kode booking</span>
-              <span><Check size={15} />Lampirkan foto atau video kendala</span>
+              <span><Check size={15} />Estimasi biaya sebelum pengerjaan</span>
             </div>
             <div className="help-note"><CircleHelp size={17} /><span>Butuh bantuan? <Link href="/kontak"><strong>Hubungi tim Untuk Dunia</strong></Link></span></div>
             <Link href="/katalog" className="back-link"><ArrowLeft size={15} /> Kembali ke katalog</Link>
@@ -150,27 +101,14 @@ export default function BookingPage() {
 
             <div className="form-grid">
               <Label className="form-field full"><span>Nama lengkap <b>*</b></span><Input name="name" required maxLength={100} placeholder="Nama sesuai identitas" /></Label>
-              <Label className="form-field"><span>Nomor telepon <b>*</b></span><Input name="phone" type="tel" required maxLength={25} placeholder="Contoh: 0812 3456 7890" /></Label>
-              <Label className="form-field"><span>Email {mode === "visit" && <b>*</b>}{mode === "workshop" && <em>Opsional</em>}</span><Input name="email" type="email" required={mode === "visit"} maxLength={160} placeholder="nama@email.com" /></Label>
+              <Label className="form-field full"><span>Email {mode === "visit" && <b>*</b>}{mode === "workshop" && <em>Opsional</em>}</span><Input name="email" type="email" required={mode === "visit"} maxLength={160} placeholder="nama@email.com" /></Label>
               <Label className="form-field full"><span>Alamat {mode === "visit" ? "lokasi service" : "Anda"} <b>*</b></span><Textarea name="address" required rows={2} maxLength={400} placeholder="Nama jalan, nomor, kecamatan, kota, dan patokan" /></Label>
               <Label className="form-field full"><span>Jelaskan permasalahan <b>*</b></span><Textarea name="problem" required rows={4} maxLength={1500} placeholder="Ceritakan jenis perangkat, gejala yang terjadi, dan sejak kapan kendala muncul..." /></Label>
-              <div className="form-field full">
-                <span>Lampiran <em>Opsional • maks. 3 file</em></span>
-                <label className="upload-zone">
-                  <Input type="file" accept="image/*,video/*" multiple onChange={handleFiles} />
-                  <span className="upload-icon"><Upload size={19} /></span>
-                  <span><strong>{uploading ? "Memproses lampiran..." : "Pilih foto atau video"}</strong><small>Foto dikompres otomatis • video maks. 800 KB</small></span>
-                  <Paperclip size={17} />
-                </label>
-                {fileNames.map((name, index) => (
-                  <div className="file-chip" key={`${name}-${index}`}><Paperclip size={13} /><span>{name}</span><Button variant="ghost" size="icon-sm" type="button" aria-label={`Hapus ${name}`} onClick={() => { setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index)); setFileNames((current) => current.filter((_, itemIndex) => itemIndex !== index)); }}><X size={14} /></Button></div>
-                ))}
-              </div>
             </div>
             {error && <Alert variant="destructive" className="form-error"><AlertDescription>{error}</AlertDescription></Alert>}
             <div className="form-submit">
               <span>Dengan melanjutkan, data Anda dikirim untuk<br />keperluan layanan Untuk Dunia.</span>
-              <Button type="submit" className="button button-blue" disabled={uploading}>Booking sekarang <ArrowRight size={16} /></Button>
+              <Button type="submit" className="button button-blue" disabled={submitting}>{submitting ? "Memproses..." : "Booking sekarang"} <ArrowRight size={16} /></Button>
             </div>
           </form>
         </div>

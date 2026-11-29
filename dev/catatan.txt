@@ -1,1 +1,3 @@
 laporan printing dipisahkan sama laporan booking
+
+di login harus tau isi daftar penjaga tefa hari ini siapa gitu yang bertugas di teknopark.

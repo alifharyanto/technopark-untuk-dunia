@@ -20,7 +20,10 @@ import {
   QrCode,
   ShoppingBag,
   ScanQrCode,
+  ShieldCheck,
+  Star,
   UserCog,
+  UsersRound,
   Wallet,
   Wrench,
 } from "lucide-react";
@@ -51,10 +54,14 @@ export type AdminView =
   | "order-reports"
   | "catalog"
   | "works"
+  | "petugas"
+  | "petugas-reports"
   | "contacts"
+  | "ratings"
   | "scanner"
   | "tools-generator"
   | "history"
+  | "settings-account"
   | "accounts"
   | "database";
 
@@ -108,7 +115,20 @@ const navigationGroups: {
       { view: "reports", label: "Laporan", icon: FileSpreadsheet, isSub: true },
     ],
   },
-  { label: "Komunikasi", items: [{ view: "contacts", label: "Pesan kontak", icon: Mail }] },
+  {
+    label: "Petugas",
+    items: [
+      { view: "petugas", label: "Absensi Petugas", icon: UsersRound },
+      { view: "petugas-reports", label: "Laporan Absensi", icon: FileSpreadsheet, isSub: true },
+    ],
+  },
+  {
+    label: "Komunikasi",
+    items: [
+      { view: "contacts", label: "Pesan kontak", icon: Mail },
+      { view: "ratings", label: "Kelola Rating", icon: Star },
+    ],
+  },
   {
     label: "Alat",
     items: [
@@ -117,10 +137,16 @@ const navigationGroups: {
     ],
   },
   {
+    label: "Pengaturan",
+    items: [
+      { view: "settings-account", label: "Pengaturan Akun", icon: UserCog },
+    ],
+  },
+  {
     label: "Keamanan",
     items: [
+      { view: "accounts", label: "Konfigurasi Admin", icon: ShieldCheck, superadminOnly: true },
       { view: "history", label: "Riwayat login", icon: Activity },
-      { view: "accounts", label: "Akun", icon: UserCog, superadminOnly: true },
       { view: "database", label: "Database & SQL", icon: Database, superadminOnly: true },
     ],
   },
@@ -157,6 +183,10 @@ function SidebarNavigation({
           return isSuperAdmin;
         }
         if (isSuperAdmin) return true;
+        if (item.view === "accounts") return true;
+        if (item.view === "petugas" || item.view === "petugas-reports") {
+          return currentUser.permissions.includes("petugas");
+        }
         return currentUser.permissions.includes(item.view);
       }),
     }))

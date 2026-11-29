@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test tests/reports.test.ts tests/bookings.test.ts tests/karya.test.ts"
+    "test": "tsx --test tests/reports.test.ts tests/bookings.test.ts tests/karya.test.ts tests/petugas.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

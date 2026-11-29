@@ -1,0 +1,2 @@
+ALTER TABLE booking_ratings ADD COLUMN IF NOT EXISTS customer_name VARCHAR(120) NULL AFTER booking_code;
+ALTER TABLE booking_ratings ADD COLUMN IF NOT EXISTS is_hidden TINYINT(1) NOT NULL DEFAULT 0 AFTER review;

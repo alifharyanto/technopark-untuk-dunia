@@ -1,11 +1,20 @@
 import "server-only";
 
+import { randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 import type { Booking, BookingCustomerDetails, CatalogItem, CatalogOrder, CatalogOrderCustomerDetails, ContactMessage, FinanceLedger, FinanceTransaction, KaryaItem } from "@/lib/data";
 import { generateUniqueKaryaSlug } from "@/lib/karya-slug";
 import { createCatalogSlug } from "@/lib/catalog-slug";
+import {
+  addDaysYmd,
+  calculateIncomeDistribution,
+  diffDaysYmd,
+  getJakartaNowParts,
+  isValidYmd,
+  type IncomeMemberInput,
+} from "@/lib/tefa-petugas";
 
 type DatabaseGlobal = typeof globalThis & { untukDuniaPoolPromise?: Promise<Pool> };
 type CatalogRow = RowDataPacket & CatalogItem;
@@ -1089,6 +1098,47 @@ export async function listAdminLoginHistory(limit = 100): Promise<AdminLoginHist
   }));
 }
 
+export { formatWhatsAppPhone } from "./utils";
+
+export async function getAppSetting(key: string): Promise<string | null> {
+  try {
+    const pool = await getPool();
+    const [rows] = await pool.execute<RowDataPacket[]>(
+      "SELECT setting_value FROM app_settings WHERE setting_key = ? LIMIT 1",
+      [key],
+    );
+    if (!rows.length) return null;
+    return (rows[0].setting_value as string) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setAppSetting(key: string, value: string): Promise<void> {
+  const pool = await getPool();
+  await pool.execute(
+    `INSERT INTO app_settings (setting_key, setting_value)
+     VALUES (?, ?)
+     ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
+    [key, value],
+  );
+}
+
+export async function getAdminNotificationPhone(): Promise<string> {
+  await checkAndResetShiftWhatsApp();
+  const saved = await getAppSetting("admin_whatsapp_phone");
+  if (saved && saved.trim()) {
+    return saved.trim();
+  }
+  return (process.env.NEXT_PUBLIC_CONTACT_WHATSAPP_NUMBER || "6285899022094").trim();
+}
+
+export async function getShiftWhatsAppPhone(): Promise<string> {
+  await checkAndResetShiftWhatsApp();
+  const saved = await getAppSetting("admin_whatsapp_phone");
+  return (saved || "").trim();
+}
+
 export type AdminRole = "superadmin" | "admin_tefa";
 export type AdminStatus = "active" | "blocked";
 
@@ -1165,6 +1215,8 @@ export async function ensureEssentialColumns(pool: Pool): Promise<void> {
     "ALTER TABLE bookings MODIFY COLUMN status ENUM('Menunggu', 'Dikonfirmasi', 'Siap diambil', 'Selesai', 'Dibatalkan') NOT NULL DEFAULT 'Menunggu'",
     "ALTER TABLE catalog_orders ADD COLUMN IF NOT EXISTS ip_address VARCHAR(45) NOT NULL DEFAULT 'unknown' AFTER note",
     "ALTER TABLE catalog_orders ADD COLUMN IF NOT EXISTS user_agent VARCHAR(512) NOT NULL DEFAULT '' AFTER ip_address",
+    "ALTER TABLE booking_ratings ADD COLUMN IF NOT EXISTS customer_name VARCHAR(120) NULL AFTER booking_code",
+    "ALTER TABLE booking_ratings ADD COLUMN IF NOT EXISTS is_hidden TINYINT(1) NOT NULL DEFAULT 0 AFTER review",
   ];
   for (const sql of alters) {
     try {
@@ -1172,6 +1224,115 @@ export async function ensureEssentialColumns(pool: Pool): Promise<void> {
     } catch {
       // Ignore jika kolom sudah ada atau sintaks ALTER berbeda
     }
+  }
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS app_settings (
+        setting_key VARCHAR(100) NOT NULL PRIMARY KEY,
+        setting_value TEXT NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  } catch {
+    // Ignore jika sudah ada
+  }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS booking_ratings (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        booking_code VARCHAR(64) NOT NULL,
+        token VARCHAR(64) NOT NULL UNIQUE,
+        rating TINYINT UNSIGNED NULL,
+        review TEXT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        expires_at TIMESTAMP NOT NULL,
+        rated_at TIMESTAMP NULL,
+        INDEX idx_booking_code (booking_code),
+        INDEX idx_token (token)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  } catch {
+    // Ignore jika sudah ada
+  }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tefa_officers (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(100) NOT NULL UNIQUE,
+        class_unit VARCHAR(100) DEFAULT '',
+        phone VARCHAR(25) DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  } catch {
+    // Ignore jika sudah ada
+  }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tefa_attendance (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        officer_name VARCHAR(100) NOT NULL,
+        date DATE NOT NULL,
+        status ENUM('hadir', 'izin', 'sakit', 'alfa') NOT NULL DEFAULT 'hadir',
+        notes VARCHAR(255) DEFAULT '',
+        recorded_by VARCHAR(100) DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY unique_officer_date (officer_name, date),
+        INDEX idx_date (date),
+        INDEX idx_officer (officer_name)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  } catch {
+    // Ignore jika sudah ada
+  }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tefa_income_periods (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        period_start DATE NOT NULL,
+        period_end DATE NOT NULL,
+        net_balance BIGINT NOT NULL DEFAULT 0,
+        total_capital BIGINT NOT NULL DEFAULT 0,
+        total_distributed BIGINT NOT NULL DEFAULT 0,
+        notes VARCHAR(255) DEFAULT '',
+        recorded_by VARCHAR(100) DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY unique_period_range (period_start, period_end),
+        INDEX idx_period_dates (period_start, period_end)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  } catch {
+    // Ignore jika sudah ada
+  }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tefa_income_members (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        period_id INT NOT NULL,
+        officer_name VARCHAR(100) NOT NULL,
+        days_present INT NOT NULL DEFAULT 0,
+        total_days INT NOT NULL DEFAULT 3,
+        performance_percent DECIMAL(5,2) NOT NULL DEFAULT 100.00,
+        capital_amount BIGINT NOT NULL DEFAULT 0,
+        weighted_score DECIMAL(10,4) NOT NULL DEFAULT 0.0000,
+        profit_share BIGINT NOT NULL DEFAULT 0,
+        total_income BIGINT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY unique_period_officer (period_id, officer_name),
+        INDEX idx_period_id (period_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  } catch {
+    // Ignore jika sudah ada
   }
 }
 
@@ -1705,6 +1866,7 @@ export async function wipeDatabaseData(options: { preserveAdminUsers?: boolean }
   const preserveAdmins = options.preserveAdminUsers ?? true;
 
   const targetTables = [
+    "booking_ratings",
     "bookings",
     "catalog_orders",
     "finance_transactions",
@@ -1740,4 +1902,909 @@ export async function wipeDatabaseData(options: { preserveAdminUsers?: boolean }
   } finally {
     connection.release();
   }
+}
+
+export interface BookingRating {
+  id: number;
+  bookingCode: string;
+  token: string;
+  rating: number | null;
+  review: string | null;
+  customerName?: string | null;
+  isHidden?: boolean;
+  createdAt: string;
+  expiresAt: string;
+  ratedAt: string | null;
+}
+
+export interface BookingRatingDetail extends BookingRating {
+  serviceType?: string;
+  problem?: string;
+  printDescription?: string;
+}
+
+export async function getBookingRatingByCode(bookingCode: string): Promise<BookingRating | null> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT id, booking_code AS bookingCode, token, rating, review,
+            customer_name AS customerName, is_hidden AS isHidden,
+            created_at AS createdAt, expires_at AS expiresAt, rated_at AS ratedAt
+     FROM booking_ratings
+     WHERE booking_code = ?
+     ORDER BY id DESC LIMIT 1`,
+    [bookingCode.trim()]
+  );
+  if (!rows.length) return null;
+  const row = rows[0];
+  return {
+    id: Number(row.id),
+    bookingCode: String(row.bookingCode),
+    token: String(row.token),
+    rating: row.rating !== null ? Number(row.rating) : null,
+    review: row.review !== null ? String(row.review) : null,
+    customerName: row.customerName ? String(row.customerName) : null,
+    isHidden: Boolean(row.isHidden),
+    createdAt: new Date(row.createdAt).toISOString(),
+    expiresAt: new Date(row.expiresAt).toISOString(),
+    ratedAt: row.ratedAt ? new Date(row.ratedAt).toISOString() : null,
+  };
+}
+
+export async function getBookingRatingByToken(token: string): Promise<BookingRatingDetail | null> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT r.id, r.booking_code AS bookingCode, r.token, r.rating, r.review,
+            r.created_at AS createdAt, r.expires_at AS expiresAt, r.rated_at AS ratedAt,
+            r.is_hidden AS isHidden,
+            COALESCE(r.customer_name, b.name, o.name) AS customerName,
+            COALESCE(b.service_type, 'catalog_order') AS serviceType,
+            COALESCE(b.problem, o.item_name) AS problem,
+            b.print_description AS printDescription
+     FROM booking_ratings r
+     LEFT JOIN bookings b ON b.code = r.booking_code
+     LEFT JOIN catalog_orders o ON o.code = r.booking_code
+     WHERE r.token = ?
+     LIMIT 1`,
+    [token.trim()]
+  );
+  if (!rows.length) return null;
+  const row = rows[0];
+  return {
+    id: Number(row.id),
+    bookingCode: String(row.bookingCode),
+    token: String(row.token),
+    rating: row.rating !== null ? Number(row.rating) : null,
+    review: row.review !== null ? String(row.review) : null,
+    customerName: row.customerName ? String(row.customerName) : undefined,
+    isHidden: Boolean(row.isHidden),
+    createdAt: new Date(row.createdAt).toISOString(),
+    expiresAt: new Date(row.expiresAt).toISOString(),
+    ratedAt: row.ratedAt ? new Date(row.ratedAt).toISOString() : null,
+    serviceType: row.serviceType ? String(row.serviceType) : undefined,
+    problem: row.problem ? String(row.problem) : undefined,
+    printDescription: row.printDescription ? String(row.printDescription) : undefined,
+  };
+}
+
+export async function createOrRenewRatingLink(bookingCode: string, forceRenew = false): Promise<{
+  status: "active" | "completed" | "expired";
+  token: string;
+  expiresAt: string;
+  rating?: number | null;
+  review?: string | null;
+  ratedAt?: string | null;
+}> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  const existing = await getBookingRatingByCode(bookingCode);
+
+  // Jika sudah dinilai, tidak bisa di-renew dan tidak bisa dinilai ulang
+  if (existing && existing.rating !== null) {
+    return {
+      status: "completed",
+      token: existing.token,
+      expiresAt: existing.expiresAt,
+      rating: existing.rating,
+      review: existing.review,
+      ratedAt: existing.ratedAt,
+    };
+  }
+
+  const now = Date.now();
+  // Jika link masih aktif (belum 1 jam) dan tidak dipaksa renew
+  if (existing && !forceRenew && new Date(existing.expiresAt).getTime() > now) {
+    return {
+      status: "active",
+      token: existing.token,
+      expiresAt: existing.expiresAt,
+    };
+  }
+
+  // Buat token baru berlaku 1 jam dari sekarang
+  const token = randomBytes(16).toString("hex");
+  const expiresAtDate = new Date(now + 60 * 60 * 1000);
+  const expiresAtSql = expiresAtDate.toISOString().slice(0, 19).replace("T", " ");
+
+  if (existing) {
+    await pool.execute(
+      `UPDATE booking_ratings SET token = ?, expires_at = ?, created_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [token, expiresAtSql, existing.id]
+    );
+  } else {
+    await pool.execute(
+      `INSERT INTO booking_ratings (booking_code, token, expires_at) VALUES (?, ?, ?)`,
+      [bookingCode.trim(), token, expiresAtSql]
+    );
+  }
+
+  return {
+    status: "active",
+    token,
+    expiresAt: expiresAtDate.toISOString(),
+  };
+}
+
+export async function submitBookingRating(
+  token: string,
+  rating: number,
+  review?: string,
+  customerName?: string
+): Promise<{
+  success: boolean;
+  message: string;
+}> {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("Rating harus berupa nilai bintang 1 sampai 5.");
+  }
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  const detail = await getBookingRatingByToken(token);
+  if (!detail) {
+    throw new Error("Link rating tidak valid atau tidak ditemukan.");
+  }
+  if (detail.rating !== null) {
+    throw new Error("Pengerjaan ini sudah pernah diberi penilaian.");
+  }
+  if (new Date(detail.expiresAt).getTime() < Date.now()) {
+    throw new Error("Link rating telah kadaluarsa (batas waktu 1 jam telah terlewati). Silakan hubungi admin.");
+  }
+
+  const finalName = (customerName || detail.customerName || "").trim().slice(0, 120);
+
+  await pool.execute(
+    `UPDATE booking_ratings SET rating = ?, review = ?, customer_name = ?, rated_at = CURRENT_TIMESTAMP WHERE token = ?`,
+    [rating, (review || "").trim().slice(0, 1000), finalName || null, token.trim()]
+  );
+
+  return {
+    success: true,
+    message: "Terima kasih! Penilaian Anda berhasil disimpan.",
+  };
+}
+
+export interface RatingStats {
+  total: number;
+  average: number;
+  distribution: {
+    1: number;
+    2: number;
+    3: number;
+    4: number;
+    5: number;
+  };
+}
+
+export interface RatingListItem {
+  id: number;
+  bookingCode: string;
+  customerName: string;
+  rating: number;
+  review: string | null;
+  isHidden: boolean;
+  ratedAt: string;
+  serviceType?: string;
+  problem?: string;
+}
+
+export async function getAdminRatings(params: {
+  star?: number;
+  isHidden?: boolean | "all";
+  search?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<{
+  items: RatingListItem[];
+  total: number;
+  stats: RatingStats;
+}> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+
+  // Ambil data statistik dari semua rating yang sudah dinilai
+  const [statsRows] = await pool.execute<RowDataPacket[]>(
+    `SELECT rating, COUNT(*) AS count
+     FROM booking_ratings
+     WHERE rating IS NOT NULL
+     GROUP BY rating`
+  );
+
+  const distribution: { 1: number; 2: number; 3: number; 4: number; 5: number } = {
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+    5: 0,
+  };
+  let totalRatings = 0;
+  let totalScore = 0;
+
+  for (const row of statsRows) {
+    const star = Number(row.rating);
+    const count = Number(row.count);
+    if (star >= 1 && star <= 5) {
+      distribution[star as 1 | 2 | 3 | 4 | 5] = count;
+      totalRatings += count;
+      totalScore += star * count;
+    }
+  }
+
+  const average = totalRatings > 0 ? Math.round((totalScore / totalRatings) * 10) / 10 : 0;
+
+  // Filter query
+  const conditions: string[] = ["r.rating IS NOT NULL"];
+  const values: (string | number)[] = [];
+
+  if (params.star && params.star >= 1 && params.star <= 5) {
+    conditions.push("r.rating = ?");
+    values.push(params.star);
+  }
+
+  if (params.isHidden !== "all" && typeof params.isHidden === "boolean") {
+    conditions.push("r.is_hidden = ?");
+    values.push(params.isHidden ? 1 : 0);
+  }
+
+  if (params.search && params.search.trim()) {
+    const q = `%${params.search.trim()}%`;
+    conditions.push(
+      "(r.booking_code LIKE ? OR r.customer_name LIKE ? OR r.review LIKE ? OR b.name LIKE ? OR o.name LIKE ?)"
+    );
+    values.push(q, q, q, q, q);
+  }
+
+  const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  const [countRows] = await pool.execute<RowDataPacket[]>(
+    `SELECT COUNT(*) AS total
+     FROM booking_ratings r
+     LEFT JOIN bookings b ON b.code = r.booking_code
+     LEFT JOIN catalog_orders o ON o.code = r.booking_code
+     ${whereClause}`,
+    values
+  );
+  const total = Number(countRows[0]?.total ?? 0);
+
+  const limit = Math.min(Math.max(params.limit ?? 50, 1), 100);
+  const offset = Math.max(params.offset ?? 0, 0);
+
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT r.id, r.booking_code AS bookingCode, r.rating, r.review,
+            r.is_hidden AS isHidden, r.rated_at AS ratedAt,
+            COALESCE(r.customer_name, b.name, o.name, 'Pelanggan') AS customerName,
+            COALESCE(b.service_type, 'catalog_order') AS serviceType,
+            COALESCE(b.problem, o.item_name) AS problem
+     FROM booking_ratings r
+     LEFT JOIN bookings b ON b.code = r.booking_code
+     LEFT JOIN catalog_orders o ON o.code = r.booking_code
+     ${whereClause}
+     ORDER BY r.rated_at DESC, r.id DESC
+     LIMIT ${limit} OFFSET ${offset}`,
+    values
+  );
+
+  const items: RatingListItem[] = rows.map((row) => ({
+    id: Number(row.id),
+    bookingCode: String(row.bookingCode),
+    customerName: String(row.customerName),
+    rating: Number(row.rating),
+    review: row.review ? String(row.review) : null,
+    isHidden: Boolean(row.isHidden),
+    ratedAt: row.ratedAt ? new Date(row.ratedAt).toISOString() : new Date().toISOString(),
+    serviceType: row.serviceType ? String(row.serviceType) : undefined,
+    problem: row.problem ? String(row.problem) : undefined,
+  }));
+
+  return {
+    items,
+    total,
+    stats: {
+      total: totalRatings,
+      average,
+      distribution,
+    },
+  };
+}
+
+export async function updateRatingModeration(
+  id: number,
+  data: {
+    review?: string;
+    customerName?: string;
+    isHidden?: boolean;
+    rating?: number;
+  }
+): Promise<{ success: boolean; message: string }> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+
+  const updates: string[] = [];
+  const values: (string | number)[] = [];
+
+  if (typeof data.review === "string") {
+    updates.push("review = ?");
+    values.push(data.review.trim().slice(0, 1000));
+  }
+
+  if (typeof data.customerName === "string") {
+    updates.push("customer_name = ?");
+    values.push(data.customerName.trim().slice(0, 120));
+  }
+
+  if (typeof data.isHidden === "boolean") {
+    updates.push("is_hidden = ?");
+    values.push(data.isHidden ? 1 : 0);
+  }
+
+  if (Number.isInteger(data.rating) && (data.rating as number) >= 1 && (data.rating as number) <= 5) {
+    updates.push("rating = ?");
+    values.push(data.rating as number);
+  }
+
+  if (!updates.length) {
+    return { success: true, message: "Tidak ada data yang diperbarui." };
+  }
+
+  values.push(id);
+  await pool.execute(
+    `UPDATE booking_ratings SET ${updates.join(", ")} WHERE id = ?`,
+    values
+  );
+
+  return { success: true, message: "Ulasan rating berhasil diperbarui." };
+}
+
+export async function deleteRating(id: number): Promise<{ success: boolean; message: string }> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+
+  await pool.execute(`DELETE FROM booking_ratings WHERE id = ?`, [id]);
+  return { success: true, message: "Rating berhasil dihapus." };
+}
+
+export async function getPublicRatings(params?: {
+  star?: number;
+  limit?: number;
+  offset?: number;
+}): Promise<{
+  items: RatingListItem[];
+  total: number;
+  stats: RatingStats;
+}> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+
+  // Hitung stats hanya untuk yang tidak disembunyikan (is_hidden = 0)
+  const [statsRows] = await pool.execute<RowDataPacket[]>(
+    `SELECT rating, COUNT(*) AS count
+     FROM booking_ratings
+     WHERE rating IS NOT NULL AND is_hidden = 0
+     GROUP BY rating`
+  );
+
+  const distribution: { 1: number; 2: number; 3: number; 4: number; 5: number } = {
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+    5: 0,
+  };
+  let totalRatings = 0;
+  let totalScore = 0;
+
+  for (const row of statsRows) {
+    const star = Number(row.rating);
+    const count = Number(row.count);
+    if (star >= 1 && star <= 5) {
+      distribution[star as 1 | 2 | 3 | 4 | 5] = count;
+      totalRatings += count;
+      totalScore += star * count;
+    }
+  }
+
+  const average = totalRatings > 0 ? Math.round((totalScore / totalRatings) * 10) / 10 : 0;
+
+  const conditions: string[] = ["r.rating IS NOT NULL", "r.is_hidden = 0"];
+  const values: (string | number)[] = [];
+
+  if (params?.star && params.star >= 1 && params.star <= 5) {
+    conditions.push("r.rating = ?");
+    values.push(params.star);
+  }
+
+  const whereClause = `WHERE ${conditions.join(" AND ")}`;
+
+  const [countRows] = await pool.execute<RowDataPacket[]>(
+    `SELECT COUNT(*) AS total FROM booking_ratings r ${whereClause}`,
+    values
+  );
+  const total = Number(countRows[0]?.total ?? 0);
+
+  const limit = Math.min(Math.max(params?.limit ?? 30, 1), 60);
+  const offset = Math.max(params?.offset ?? 0, 0);
+
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT r.id, r.booking_code AS bookingCode, r.rating, r.review,
+            r.is_hidden AS isHidden, r.rated_at AS ratedAt,
+            COALESCE(r.customer_name, b.name, o.name, 'Pelanggan') AS customerName,
+            COALESCE(b.service_type, 'catalog_order') AS serviceType,
+            COALESCE(b.problem, o.item_name) AS problem
+     FROM booking_ratings r
+     LEFT JOIN bookings b ON b.code = r.booking_code
+     LEFT JOIN catalog_orders o ON o.code = r.booking_code
+     ${whereClause}
+     ORDER BY r.rated_at DESC, r.id DESC
+     LIMIT ${limit} OFFSET ${offset}`,
+    values
+  );
+
+  const items: RatingListItem[] = rows.map((row) => ({
+    id: Number(row.id),
+    bookingCode: String(row.bookingCode),
+    customerName: String(row.customerName),
+    rating: Number(row.rating),
+    review: row.review ? String(row.review) : null,
+    isHidden: Boolean(row.isHidden),
+    ratedAt: row.ratedAt ? new Date(row.ratedAt).toISOString() : new Date().toISOString(),
+    serviceType: row.serviceType ? String(row.serviceType) : undefined,
+    problem: row.problem ? String(row.problem) : undefined,
+  }));
+
+  return {
+    items,
+    total,
+    stats: {
+      total: totalRatings,
+      average,
+      distribution,
+    },
+  };
+}
+
+export async function getLatestPublicRatings(limit = 3): Promise<RatingListItem[]> {
+  const result = await getPublicRatings({ limit });
+  return result.items;
+}
+
+export function getJakartaDateParts(d = new Date()) {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  const parts = formatter.formatToParts(d);
+  const p: Record<string, string> = {};
+  for (const part of parts) {
+    p[part.type] = part.value;
+  }
+  return {
+    year: p.year,
+    month: p.month,
+    day: p.day,
+    hour: parseInt(p.hour, 10),
+    minute: parseInt(p.minute, 10),
+    second: parseInt(p.second, 10),
+    dateStr: `${p.year}-${p.month}-${p.day}`,
+  };
+}
+
+export async function checkAndResetShiftWhatsApp(): Promise<boolean> {
+  try {
+    const pool = await getPool();
+    await ensureEssentialColumns(pool);
+    const jakarta = getJakartaDateParts();
+    // Shift reset terjadi tepat pada pukul 14:00 WIB
+    if (jakarta.hour >= 14) {
+      const lastResetDate = await getAppSetting("last_shift_reset_date");
+      if (lastResetDate !== jakarta.dateStr) {
+        await setAppSetting("admin_whatsapp_phone", "");
+        await setAppSetting("last_shift_reset_date", jakarta.dateStr);
+        return true;
+      }
+    }
+  } catch (err) {
+    console.error("Gagal memeriksa reset shift whatsapp:", err);
+  }
+  return false;
+}
+
+export interface TefaOfficer {
+  id: number;
+  name: string;
+  classUnit: string;
+  phone: string;
+  createdAt: string;
+}
+
+export type TefaAttendanceStatus = "hadir" | "izin" | "sakit" | "alfa";
+
+export interface TefaAttendanceRecord {
+  id: number;
+  officerName: string;
+  date: string;
+  status: TefaAttendanceStatus;
+  notes: string;
+  recordedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getTefaOfficers(): Promise<TefaOfficer[]> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT id, name, class_unit as classUnit, phone, created_at as createdAt FROM tefa_officers ORDER BY name ASC`
+  );
+  return rows.map((r) => ({
+    id: Number(r.id),
+    name: String(r.name || ""),
+    classUnit: String(r.classUnit || ""),
+    phone: String(r.phone || ""),
+    createdAt: String(r.createdAt || ""),
+  }));
+}
+
+export async function addTefaOfficer(name: string, classUnit = "", phone = ""): Promise<TefaOfficer> {
+  const cleanName = name.trim();
+  if (!cleanName) throw new Error("Nama petugas tidak boleh kosong.");
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  const [result] = await pool.execute<ResultSetHeader>(
+    `INSERT INTO tefa_officers (name, class_unit, phone) VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE class_unit = VALUES(class_unit), phone = VALUES(phone)`,
+    [cleanName, classUnit.trim(), phone.trim()]
+  );
+  return {
+    id: result.insertId || 0,
+    name: cleanName,
+    classUnit: classUnit.trim(),
+    phone: phone.trim(),
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export async function deleteTefaOfficer(id: number): Promise<void> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  await pool.execute(`DELETE FROM tefa_officers WHERE id = ?`, [id]);
+}
+
+export async function getTefaAttendance(startDate?: string, endDate?: string): Promise<TefaAttendanceRecord[]> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  let sql = `SELECT id, officer_name as officerName, DATE_FORMAT(date, '%Y-%m-%d') as date, status, notes, recorded_by as recordedBy, created_at as createdAt, updated_at as updatedAt FROM tefa_attendance`;
+  const params: (string | number)[] = [];
+  if (startDate && endDate) {
+    sql += ` WHERE date >= ? AND date <= ?`;
+    params.push(startDate, endDate);
+  } else if (startDate) {
+    sql += ` WHERE date >= ?`;
+    params.push(startDate);
+  }
+  sql += ` ORDER BY date DESC, officer_name ASC`;
+  const [rows] = await pool.execute<RowDataPacket[]>(sql, params);
+  return rows.map((r) => ({
+    id: Number(r.id),
+    officerName: String(r.officerName || ""),
+    date: String(r.date || ""),
+    status: r.status as TefaAttendanceStatus,
+    notes: String(r.notes || ""),
+    recordedBy: String(r.recordedBy || ""),
+    createdAt: String(r.createdAt || ""),
+    updatedAt: String(r.updatedAt || ""),
+  }));
+}
+
+export async function saveTefaAttendanceBatch(
+  records: Array<{
+    officerName: string;
+    date: string;
+    status: TefaAttendanceStatus;
+    notes?: string;
+    recordedBy?: string;
+  }>
+): Promise<void> {
+  if (!records.length) return;
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  for (const rec of records) {
+    if (!rec.officerName || !rec.date) continue;
+    await pool.execute(
+      `INSERT INTO tefa_attendance (officer_name, date, status, notes, recorded_by)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         status = VALUES(status),
+         notes = VALUES(notes),
+         recorded_by = VALUES(recorded_by),
+         updated_at = CURRENT_TIMESTAMP`,
+      [rec.officerName.trim(), rec.date, rec.status, (rec.notes || "").trim(), (rec.recordedBy || "").trim()]
+    );
+  }
+}
+
+export interface TefaCycleState {
+  jakartaToday: string;
+  jakartaHour: number;
+  cycleStartDate: string;
+  cycleEndDate: string;
+  nextResetDate: string;
+  resetHourWib: number;
+  lastResetAt: string;
+  wasAutoReset: boolean;
+}
+
+export async function checkAndResetTefaOfficers(): Promise<TefaCycleState> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  const jakarta = getJakartaNowParts();
+
+  let cycleStartDate: string = (await getAppSetting("tefa_cycle_start_date")) ?? "";
+  let lastResetAt: string = (await getAppSetting("tefa_last_cycle_reset_at")) ?? "";
+  let wasAutoReset = false;
+
+  if (!isValidYmd(cycleStartDate)) {
+    cycleStartDate = jakarta.dateStr;
+    await setAppSetting("tefa_cycle_start_date", cycleStartDate);
+  }
+
+  const nextResetDate = addDaysYmd(cycleStartDate, 3);
+  const shouldAutoReset =
+    jakarta.dateStr > nextResetDate ||
+    (jakarta.dateStr === nextResetDate && jakarta.hour >= 14);
+
+  if (shouldAutoReset) {
+    await pool.execute(`DELETE FROM tefa_officers`);
+    cycleStartDate = jakarta.dateStr;
+    lastResetAt = new Date().toISOString();
+    await setAppSetting("tefa_cycle_start_date", cycleStartDate);
+    await setAppSetting("tefa_last_cycle_reset_at", lastResetAt);
+    wasAutoReset = true;
+  }
+
+  return {
+    jakartaToday: jakarta.dateStr,
+    jakartaHour: jakarta.hour,
+    cycleStartDate,
+    cycleEndDate: addDaysYmd(cycleStartDate, 2),
+    nextResetDate: addDaysYmd(cycleStartDate, 3),
+    resetHourWib: 14,
+    lastResetAt,
+    wasAutoReset,
+  };
+}
+
+export async function resetTefaOfficersCycleNow(): Promise<TefaCycleState> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  const jakarta = getJakartaNowParts();
+  const nowIso = new Date().toISOString();
+
+  await pool.execute(`DELETE FROM tefa_officers`);
+  await setAppSetting("tefa_cycle_start_date", jakarta.dateStr);
+  await setAppSetting("tefa_last_cycle_reset_at", nowIso);
+
+  return {
+    jakartaToday: jakarta.dateStr,
+    jakartaHour: jakarta.hour,
+    cycleStartDate: jakarta.dateStr,
+    cycleEndDate: addDaysYmd(jakarta.dateStr, 2),
+    nextResetDate: addDaysYmd(jakarta.dateStr, 3),
+    resetHourWib: 14,
+    lastResetAt: nowIso,
+    wasAutoReset: false,
+  };
+}
+
+export interface TefaIncomeMemberRecord {
+  id: number;
+  periodId: number;
+  officerName: string;
+  daysPresent: number;
+  totalDays: number;
+  performancePercent: number;
+  capitalAmount: number;
+  weightedScore: number;
+  profitShare: number;
+  totalIncome: number;
+}
+
+export interface TefaIncomePeriodRecord {
+  id: number;
+  periodStart: string;
+  periodEnd: string;
+  netBalance: number;
+  totalCapital: number;
+  totalDistributed: number;
+  notes: string;
+  recordedBy: string;
+  createdAt: string;
+  updatedAt: string;
+  members: TefaIncomeMemberRecord[];
+}
+
+export async function getTefaIncomeRecords(
+  startDate?: string,
+  endDate?: string
+): Promise<TefaIncomePeriodRecord[]> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+
+  let sql = `SELECT id, DATE_FORMAT(period_start, '%Y-%m-%d') as periodStart, DATE_FORMAT(period_end, '%Y-%m-%d') as periodEnd, net_balance as netBalance, total_capital as totalCapital, total_distributed as totalDistributed, notes, recorded_by as recordedBy, created_at as createdAt, updated_at as updatedAt FROM tefa_income_periods`;
+  const params: (string | number)[] = [];
+  if (startDate && endDate) {
+    sql += ` WHERE period_end >= ? AND period_start <= ?`;
+    params.push(startDate, endDate);
+  }
+  sql += ` ORDER BY period_start DESC, id DESC`;
+
+  const [periodRows] = await pool.execute<RowDataPacket[]>(sql, params);
+  if (periodRows.length === 0) return [];
+
+  const periodIds = periodRows.map((r) => Number(r.id));
+  const placeholders = periodIds.map(() => "?").join(",");
+  const [memberRows] = await pool.execute<RowDataPacket[]>(
+    `SELECT id, period_id as periodId, officer_name as officerName, days_present as daysPresent, total_days as totalDays, performance_percent as performancePercent, capital_amount as capitalAmount, weighted_score as weightedScore, profit_share as profitShare, total_income as totalIncome FROM tefa_income_members WHERE period_id IN (${placeholders}) ORDER BY total_income DESC, officer_name ASC`,
+    periodIds
+  );
+
+  const membersByPeriod = new Map<number, TefaIncomeMemberRecord[]>();
+  for (const row of memberRows) {
+    const pid = Number(row.periodId);
+    const list = membersByPeriod.get(pid) ?? [];
+    list.push({
+      id: Number(row.id),
+      periodId: pid,
+      officerName: String(row.officerName || ""),
+      daysPresent: Number(row.daysPresent || 0),
+      totalDays: Number(row.totalDays || 3),
+      performancePercent: Number(row.performancePercent || 0),
+      capitalAmount: Number(row.capitalAmount || 0),
+      weightedScore: Number(row.weightedScore || 0),
+      profitShare: Number(row.profitShare || 0),
+      totalIncome: Number(row.totalIncome || 0),
+    });
+    membersByPeriod.set(pid, list);
+  }
+
+  return periodRows.map((r) => {
+    const id = Number(r.id);
+    return {
+      id,
+      periodStart: String(r.periodStart || ""),
+      periodEnd: String(r.periodEnd || ""),
+      netBalance: Number(r.netBalance || 0),
+      totalCapital: Number(r.totalCapital || 0),
+      totalDistributed: Number(r.totalDistributed || 0),
+      notes: String(r.notes || ""),
+      recordedBy: String(r.recordedBy || ""),
+      createdAt: String(r.createdAt || ""),
+      updatedAt: String(r.updatedAt || ""),
+      members: membersByPeriod.get(id) ?? [],
+    };
+  });
+}
+
+export async function saveTefaIncomePeriod(input: {
+  periodStart: string;
+  periodEnd: string;
+  netBalance: number;
+  notes?: string;
+  recordedBy?: string;
+  members: IncomeMemberInput[];
+}): Promise<TefaIncomePeriodRecord> {
+  if (!isValidYmd(input.periodStart) || !isValidYmd(input.periodEnd) || input.periodStart > input.periodEnd) {
+    throw new Error("Rentang tanggal periode income tidak valid.");
+  }
+
+  const cleanMembers = input.members.filter((m) => m.officerName.trim().length > 0);
+  if (cleanMembers.length === 0) {
+    throw new Error("Minimal harus ada 1 petugas untuk perhitungan income.");
+  }
+
+  const totalDays = Math.max(1, diffDaysYmd(input.periodStart, input.periodEnd) + 1);
+  const calc = calculateIncomeDistribution(input.netBalance, totalDays, cleanMembers);
+
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    await conn.execute(
+      `INSERT INTO tefa_income_periods (period_start, period_end, net_balance, total_capital, total_distributed, notes, recorded_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         net_balance = VALUES(net_balance),
+         total_capital = VALUES(total_capital),
+         total_distributed = VALUES(total_distributed),
+         notes = VALUES(notes),
+         recorded_by = VALUES(recorded_by),
+         updated_at = CURRENT_TIMESTAMP`,
+      [
+        input.periodStart,
+        input.periodEnd,
+        calc.netBalance,
+        calc.totalCapital,
+        calc.totalDistributed,
+        (input.notes || "").trim(),
+        (input.recordedBy || "").trim(),
+      ]
+    );
+
+    const [rows] = await conn.execute<RowDataPacket[]>(
+      `SELECT id FROM tefa_income_periods WHERE period_start = ? AND period_end = ? LIMIT 1`,
+      [input.periodStart, input.periodEnd]
+    );
+    const periodId = Number(rows[0]?.id || 0);
+    if (!periodId) {
+      throw new Error("Gagal mendapatkan ID periode income.");
+    }
+
+    await conn.execute(`DELETE FROM tefa_income_members WHERE period_id = ?`, [periodId]);
+
+    for (const m of calc.members) {
+      await conn.execute(
+        `INSERT INTO tefa_income_members (period_id, officer_name, days_present, total_days, performance_percent, capital_amount, weighted_score, profit_share, total_income)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          periodId,
+          m.officerName,
+          m.daysPresent,
+          m.totalDays,
+          m.performancePercent,
+          m.capitalAmount,
+          m.weightedScore,
+          m.profitShare,
+          m.totalIncome,
+        ]
+      );
+    }
+
+    await conn.commit();
+    const saved = await getTefaIncomeRecords(input.periodStart, input.periodEnd);
+    const matched = saved.find((p) => p.id === periodId);
+    if (!matched) {
+      throw new Error("Data periode income gagal dimuat setelah disimpan.");
+    }
+    return matched;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+export async function deleteTefaIncomePeriod(id: number): Promise<void> {
+  const pool = await getPool();
+  await ensureEssentialColumns(pool);
+  await pool.execute(`DELETE FROM tefa_income_members WHERE period_id = ?`, [id]);
+  await pool.execute(`DELETE FROM tefa_income_periods WHERE id = ?`, [id]);
 }

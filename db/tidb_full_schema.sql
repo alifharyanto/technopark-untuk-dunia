@@ -178,6 +178,53 @@ ON DUPLICATE KEY UPDATE
   category = VALUES(category),
   image = VALUES(image);
 
+CREATE TABLE IF NOT EXISTS app_settings (
+  setting_key VARCHAR(100) NOT NULL PRIMARY KEY,
+  setting_value TEXT NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS booking_ratings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  booking_code VARCHAR(64) NOT NULL,
+  token VARCHAR(64) NOT NULL UNIQUE,
+  rating TINYINT UNSIGNED NULL,
+  review TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at TIMESTAMP NOT NULL,
+  rated_at TIMESTAMP NULL,
+  INDEX idx_booking_code (booking_code),
+  INDEX idx_token (token)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS tefa_officers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  class_unit VARCHAR(100) DEFAULT '',
+  phone VARCHAR(25) DEFAULT '',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS tefa_attendance (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  officer_name VARCHAR(100) NOT NULL,
+  date DATE NOT NULL,
+  status ENUM('hadir', 'izin', 'sakit', 'alfa') NOT NULL DEFAULT 'hadir',
+  notes VARCHAR(255) DEFAULT '',
+  recorded_by VARCHAR(100) DEFAULT '',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY unique_officer_date (officer_name, date),
+  INDEX idx_date (date),
+  INDEX idx_officer (officer_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO app_settings (setting_key, setting_value)
+VALUES ('admin_whatsapp_phone', '6285899022094')
+ON DUPLICATE KEY UPDATE setting_key = setting_key;
+
+
 INSERT INTO karya
   (id, title, slug, summary, content, cover_image, category, project_date, status, display_order)
 VALUES

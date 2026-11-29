@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
-import { LockKeyhole, ShieldCheck } from "lucide-react";
+import { FormEvent, useEffect, useState } from "react";
+import { LockKeyhole } from "lucide-react";
 import Image from "next/image";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,11 +30,9 @@ export default function AdminLoginPage() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Login gagal.");
-      const requestedPath = new URLSearchParams(window.location.search).get("next") ?? "/admin";
-      const safePath = requestedPath.startsWith("/admin") && !requestedPath.startsWith("//")
-        ? requestedPath
-        : "/admin";
-      window.location.assign(safePath);
+
+      // Berhasil login -> arahkan ke onboarding WhatsApp CS
+      window.location.assign("/admin/login/whatsapp-cs");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Login gagal diproses.");
     } finally {
@@ -48,7 +46,7 @@ export default function AdminLoginPage() {
         <Link className="brand admin-login-brand" href="/"><Image src="/assets/logo/untuk-dunia.png" alt="Untuk Dunia" width={132} height={54} priority /></Link>
         <h1>Login administrator</h1>
         <form onSubmit={submit}>
-          <Label className="admin-field"><span>Username</span><Input name="username" autoComplete="username" required maxLength={100} /></Label>
+          <Label className="admin-field"><span>Username</span><Input name="username" autoComplete="username" required maxLength={100} autoFocus /></Label>
           <Label className="admin-field"><span>Password</span><Input name="password" type="password" autoComplete="current-password" required /></Label>
           {error && <Alert variant="destructive" className="login-error"><AlertDescription>{error}</AlertDescription></Alert>}
           <Button className="button button-blue" type="submit" disabled={submitting}><LockKeyhole size={15} />{submitting ? "Memverifikasi..." : "Masuk ke dashboard"}</Button>

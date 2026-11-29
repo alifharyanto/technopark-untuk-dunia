@@ -4,16 +4,19 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CalendarDays, MapPin, Store } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, Star, Store } from "lucide-react";
 import { fetchBooking } from "@/lib/api";
 import { getBookingFileColorMode, type Booking } from "@/lib/data";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/admin-ui";
+import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AdminRatingDialog } from "@/components/admin-rating-dialog";
 
 export function AdminBookingDetail({ bookingCode }: { bookingCode: string }) {
   const router = useRouter();
   const [booking, setBooking] = useState<Booking | null>(null);
+  const [ratingOpen, setRatingOpen] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -47,6 +50,17 @@ export function AdminBookingDetail({ bookingCode }: { bookingCode: string }) {
             description={<>Kode {booking.serviceType === "printing" ? "printing" : "booking"} <code className="admin-mono-value">{booking.code}</code></>}
             actions={
               <div className="admin-header-actions-group">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="booking-rating-button"
+                  onClick={() => setRatingOpen(true)}
+                  title="Salin atau kelola link rating untuk pelanggan"
+                >
+                  <Star size={14} className="text-amber-500 fill-amber-500" />
+                  <span>Link Rating</span>
+                </Button>
                 <StatusBadge status={booking.status} />
               </div>
             }
@@ -113,6 +127,14 @@ export function AdminBookingDetail({ bookingCode }: { bookingCode: string }) {
               )}
             </div>
           </section>
+
+          <AdminRatingDialog
+            open={ratingOpen}
+            onOpenChange={setRatingOpen}
+            bookingCode={booking.code}
+            customerName={booking.name}
+            customerPhone={booking.phone}
+          />
         </>
       )}
     </main>

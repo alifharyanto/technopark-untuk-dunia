@@ -39,6 +39,7 @@ export function SiteFooter() {
             <strong>Tautan Cepat</strong>
             <Link href="/katalog">Layanan Produksi IT</Link>
             <Link href="/karya">Portofolio &amp; Karya Siswa</Link>
+            <Link href="/rating">Ulasan &amp; Rating Pelanggan</Link>
             <Link href="/kontak">Hubungi Kami</Link>
             <Link href="/booking">Pemesanan &amp; Kerja Sama</Link>
           </nav>

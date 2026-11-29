@@ -13,6 +13,9 @@ import { AdminReports } from "@/components/admin-reports";
 import { EditFinanceDialog } from "@/components/edit-finance-dialog";
 import { AdminServiceReports } from "@/components/admin-service-reports";
 import { AdminAccountsView } from "@/components/admin-accounts";
+import { AdminSettingsAccountView } from "@/components/admin-settings-account";
+import { AdminPetugasView } from "@/components/admin-petugas";
+import { AdminRatingsView } from "@/components/admin-ratings";
 import { AdminDatabaseView } from "@/components/admin-database";
 import { AppSidebar, ChartCard, type ChartPoint, DataTable, EmptyState, PageHeader, StatCard, StatusBadge, type AdminUserData, type AdminView } from "@/components/admin-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -153,11 +156,15 @@ const viewTitles: Record<AdminView, string> = {
   "order-reports": "Laporan pesanan",
   finance: "Keuangan",
   reports: "Laporan",
+  petugas: "Absensi Petugas",
+  "petugas-reports": "Laporan Absensi",
   contacts: "Pesan kontak",
+  ratings: "Kelola Rating",
   scanner: "Scan QR",
   "tools-generator": "Generator QR & PDF",
   history: "Riwayat login",
-  accounts: "Kelola akun",
+  "settings-account": "Pengaturan Akun",
+  accounts: "Konfigurasi Admin",
   database: "Database & SQL",
 };
 
@@ -360,7 +367,7 @@ export default function AdminPage() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const currentView = new URLSearchParams(window.location.search).get("view");
-      if (["finance", "reports", "works", "bookings", "printing", "orders", "booking-reports", "order-reports", "catalog", "scanner", "tools-generator", "history", "contacts", "accounts", "database"].includes(currentView ?? "")) setView(currentView as AdminView);
+      if (["finance", "reports", "works", "bookings", "printing", "orders", "booking-reports", "order-reports", "catalog", "petugas", "petugas-reports", "scanner", "tools-generator", "history", "contacts", "ratings", "settings-account", "accounts", "database"].includes(currentView ?? "")) setView(currentView as AdminView);
       if (currentView === "finance") void loadFinanceLedger();
     }, 0);
     return () => window.clearTimeout(timer);
@@ -464,15 +471,15 @@ export default function AdminPage() {
   }
 
   function navigateToView(nextView: AdminView) {
-    if ((nextView === "accounts" || nextView === "database") && currentUser && currentUser.role !== "superadmin") {
+    if ((nextView === "database" || nextView === "accounts") && currentUser && currentUser.role !== "superadmin") {
       return;
     }
     setView(nextView);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      if (["finance", "reports", "works", "booking-reports", "order-reports", "printing", "tools-generator", "scanner"].includes(nextView)) {
+      if (["finance", "reports", "works", "booking-reports", "order-reports", "printing", "tools-generator", "scanner", "petugas", "petugas-reports", "contacts", "ratings", "settings-account", "accounts"].includes(nextView)) {
         url.searchParams.set("view", nextView);
-      } else if (!["booking-reports", "order-reports", "printing", "tools-generator", "scanner"].includes(nextView) && url.searchParams.has("view")) {
+      } else if (!["booking-reports", "order-reports", "printing", "tools-generator", "scanner", "petugas", "petugas-reports", "contacts", "ratings", "settings-account", "accounts"].includes(nextView) && url.searchParams.has("view")) {
         for (const key of ["view", "preset", "granularity", "from", "to", "type", "categoryIds"]) url.searchParams.delete(key);
       }
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
@@ -542,7 +549,12 @@ export default function AdminPage() {
           {loadError && <Alert variant="destructive" className="admin-notice error-notice"><AlertDescription>{loadError}</AlertDescription></Alert>}
           {notice && <Alert className="admin-notice" role="status"><AlertDescription>{notice}</AlertDescription><Button type="button" variant="ghost" size="icon-sm" onClick={() => setNotice("")} aria-label="Tutup notifikasi"><X size={15} /></Button></Alert>}
 
-          {currentUser && currentUser.role === "admin_tefa" && !currentUser.permissions.includes(view) && (
+          {currentUser &&
+            currentUser.role === "admin_tefa" &&
+            !(
+              currentUser.permissions.includes(view) ||
+              (view === "petugas-reports" && currentUser.permissions.includes("petugas"))
+            ) && (
             <div style={{ padding: "3rem 1.5rem", textAlign: "center", background: "var(--card-bg)", borderRadius: "0.5rem", border: "1px solid var(--border-color)", margin: "1.5rem 0" }}>
               <div style={{ display: "inline-flex", padding: "1rem", borderRadius: "50%", background: "rgba(239, 68, 68, 0.1)", color: "#ef4444", marginBottom: "1rem" }}>
                 <Lock size={32} />
@@ -931,13 +943,47 @@ export default function AdminPage() {
               </section>
             </>
           )}
+          {(!currentUser ||
+            currentUser.role === "superadmin" ||
+            currentUser.permissions.includes("petugas") ||
+            currentUser.permissions.includes(view)) &&
+            (view === "petugas" || view === "petugas-reports") && (
+            <>
+              <PageHeader
+                breadcrumb="Petugas"
+                title={view === "petugas" ? "Absensi & Income Petugas TEFA" : "Rekap & Ekspor Laporan Petugas"}
+                description="Absensi harian (terkunci untuk hari ini), reset daftar petugas otomatis 3 hari pukul 14:00 WIB, pembagian income per kinerja, dan ekspor Excel berwarna per siklus."
+              />
+              <AdminPetugasView currentUser={currentUser} initialTab={view === "petugas-reports" ? "laporan" : "absensi"} />
+            </>
+          )}
+          {view === "ratings" && (
+            <>
+              <PageHeader
+                breadcrumb="Komunikasi"
+                title="Kelola Rating & Ulasan Pelanggan"
+                description="Moderasi ulasan kepuasan pelanggan, kelola reputasi TEFA, serta sembunyikan atau edit kata-kata tidak pantas."
+              />
+              <AdminRatingsView />
+            </>
+          )}
+          {view === "settings-account" && (
+            <>
+              <PageHeader
+                breadcrumb="Pengaturan"
+                title="Pengaturan Akun"
+                description="Informasi profil akun, status hak akses, dan pengaturan nomor WhatsApp CS petugas shift aktif."
+              />
+              <AdminSettingsAccountView currentUser={currentUser} />
+            </>
+          )}
           {view === "accounts" && (
             currentUser?.role === "superadmin" ? (
               <>
                 <PageHeader
                   breadcrumb="Keamanan"
-                  title="Kelola Akun"
-                  description="Manajemen akun admin Tefa, hak akses fitur, kredensial login, dan pengaturan password superadmin."
+                  title="Konfigurasi Admin"
+                  description="Kelola akun admin TEFA per kelas/jurusan, atur hak akses fitur modul, dan perbarui password Superadmin."
                 />
                 <AdminAccountsView currentUser={currentUser} />
               </>
@@ -947,8 +993,8 @@ export default function AdminPage() {
                   <Lock size={32} />
                 </div>
                 <h2 style={{ fontSize: "1.25rem", fontWeight: 700, margin: "0 0 0.5rem" }}>Khusus Superadmin</h2>
-                <p style={{ color: "var(--muted-foreground)", maxWidth: "480px", margin: "0 auto 1.5rem" }}>
-                  Halaman kelola akun hanya dapat diakses oleh Superadmin.
+                <p style={{ color: "var(--muted-foreground)", maxWidth: "480px", margin: "0 auto" }}>
+                  Halaman konfigurasi akun admin hanya dapat diakses oleh akun Superadmin untuk menjaga keamanan hak akses siswa.
                 </p>
               </div>
             )

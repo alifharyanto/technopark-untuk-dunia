@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createBooking } from "@/lib/db";
+import { createBooking, formatWhatsAppPhone, getAdminNotificationPhone } from "@/lib/db";
 import type { Booking } from "@/lib/data";
 
 export async function POST(request: Request) {
@@ -18,9 +18,9 @@ export async function POST(request: Request) {
     ? value.files.filter((file): file is string => typeof file === "string" && /^\/uploads\/printing\/[0-9a-f-]{36}\.(jpg|jpeg|png|pdf|docx|xlsx)$/i.test(file))
     : [];
   if (!name || name.length > 100 || !className || className.length > 100 || !major || major.length > 100
-    || !whatsapp || whatsapp.length > 25 || printDescription.length > 1500
-    || !Number.isSafeInteger(sheets) || sheets < 1 || sheets > 99999 || !media.length) {
-    return NextResponse.json({ error: "Lengkapi nama, kelas, jurusan, jumlah lembar, dan file printing." }, { status: 400 });
+    || whatsapp.length > 25 || printDescription.length > 1500
+    || !Number.isSafeInteger(sheets) || sheets < 1 || sheets > 99999) {
+    return NextResponse.json({ error: "Lengkapi nama, kelas, jurusan, dan jumlah lembar printing." }, { status: 400 });
   }
   const code = `UD-${new Date().toISOString().slice(2, 10).replaceAll("-", "")}-${crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
   
@@ -54,7 +54,25 @@ export async function POST(request: Request) {
   };
   try {
     await createBooking(booking);
-    return NextResponse.json(booking, { status: 201 });
+    const adminPhone = await getAdminNotificationPhone();
+    const formattedPhone = formatWhatsAppPhone(adminPhone);
+    const waText = [
+      `*Halo Admin Untuk Dunia, saya ingin konfirmasi pesanan printing baru:*`,
+      ``,
+      `📋 *Kode Pesanan:* ${booking.code}`,
+      `👤 *Nama:* ${booking.name}`,
+      `🏫 *Kelas / Jurusan:* ${className} - ${major}`,
+      `📄 *Jumlah Lembar:* ${sheets} lembar (${colorMode})`,
+      `💰 *Total Biaya:* Rp${totalPrice.toLocaleString("id-ID")}`,
+      printDescription ? `📝 *Deskripsi / Rincian:* ${printDescription}` : null,
+      ``,
+      `📎 *Dokumen / file cetak akan saya kirimkan melalui chat ini.*`,
+      ``,
+      `Mohon segera diproses. Terima kasih!`,
+    ].filter(Boolean).join("\n");
+
+    const waUrl = formattedPhone ? `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(waText)}` : "";
+    return NextResponse.json({ ...booking, waUrl }, { status: 201 });
   } catch (error) {
     console.error("Booking printing gagal disimpan.", error);
     return NextResponse.json({ error: "Booking printing gagal disimpan." }, { status: 500 });

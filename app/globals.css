@@ -6198,13 +6198,24 @@ select:focus-visible {
 }
 
 .booking-edit-button,
-.booking-detail-button {
+.booking-detail-button,
+.booking-rating-button {
   min-height: 32px;
   height: 32px;
   padding: 0 var(--admin-space-2);
   gap: var(--admin-space-1);
   border-radius: var(--admin-radius-control);
   font-size: var(--admin-caption);
+}
+
+.booking-rating-button {
+  border-color: color-mix(in srgb, #f59e0b 35%, transparent);
+  color: var(--admin-text);
+}
+
+.booking-rating-button:hover {
+  border-color: #f59e0b;
+  background: color-mix(in srgb, #f59e0b 12%, transparent);
 }
 
 .booking-edit-button {

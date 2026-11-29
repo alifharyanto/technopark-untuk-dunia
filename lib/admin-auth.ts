@@ -28,6 +28,7 @@ export const ADMIN_PERMISSIONS = [
   { id: "contacts", label: "Pesan Kontak", description: "Melihat pesan masuk dari formulir kontak." },
   { id: "scanner", label: "Scan QR", description: "Memindai QR nota pelanggan." },
   { id: "tools-generator", label: "Generator QR & PDF", description: "Membuat QR Code kustom dan mengonversi berkas/gambar ke PDF." },
+  { id: "petugas", label: "Petugas TEFA", description: "Mengisi dan melihat laporan absensi petugas TEFA." },
   { id: "history", label: "Riwayat Login", description: "Melihat log keamanan aktivitas login." },
 ] as const;
 
@@ -160,8 +161,43 @@ export async function authenticateAdmin(
   return { success: false, message: "Username atau password tidak benar." };
 }
 
+export function getNextShiftCutoffUnix(nowMs = Date.now()): number {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  const parts = formatter.formatToParts(new Date(nowMs));
+  const p: Record<string, string> = {};
+  for (const part of parts) {
+    p[part.type] = part.value;
+  }
+  const hour = parseInt(p.hour, 10);
+  const targetDate = new Date(Date.UTC(parseInt(p.year, 10), parseInt(p.month, 10) - 1, parseInt(p.day, 10)));
+  if (hour >= 14) {
+    targetDate.setUTCDate(targetDate.getUTCDate() + 1);
+  }
+  const y = targetDate.getUTCFullYear();
+  const m = targetDate.getUTCMonth();
+  const d = targetDate.getUTCDate();
+  // 14:00:00 WIB = 07:00:00 UTC
+  const cutoffUtcMs = Date.UTC(y, m, d, 7, 0, 0);
+  return Math.floor(cutoffUtcMs / 1000);
+}
+
 export function createAdminSession(userOrUsername: AdminSessionUser | string) {
   const now = Math.floor(Date.now() / 1000);
+  const nextCutoff = getNextShiftCutoffUnix(now * 1000);
+  // Sesi dibatasi maksimal durasi normal atau hingga jam 14:00 WIB rotasi shift
+  const maxShiftSeconds = Math.max(60, nextCutoff - now);
+  const effectiveMaxAge = Math.min(SESSION_DURATION_SECONDS, maxShiftSeconds);
+  const expiresAt = now + effectiveMaxAge;
+
   const user: AdminSessionUser = typeof userOrUsername === "string"
     ? {
         id: 0,
@@ -179,13 +215,13 @@ export function createAdminSession(userOrUsername: AdminSessionUser | string) {
       role: user.role,
       className: user.className || "",
       permissions: user.permissions || [],
-      expiresAt: now + SESSION_DURATION_SECONDS,
+      expiresAt,
       nonce: randomUUID(),
     }),
   ).toString("base64url");
 
   const signature = createHmac("sha256", getSecret()).update(payload).digest("base64url");
-  return { token: `${payload}.${signature}`, maxAge: SESSION_DURATION_SECONDS };
+  return { token: `${payload}.${signature}`, maxAge: effectiveMaxAge };
 }
 
 export function verifyAdminSessionToken(token: string | undefined): AdminSessionUser | null {

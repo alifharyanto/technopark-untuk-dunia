@@ -19,7 +19,7 @@ const steps = [
   },
   {
     title: "Ceritakan kendala perangkat",
-    description: "Isi detail perangkat dan lampirkan foto atau video agar tim memahami kebutuhan Anda.",
+    description: "Isi detail perangkat dan jelaskan kendala agar tim memahami kebutuhan Anda.",
   },
   {
     title: "Simpan kode booking",
